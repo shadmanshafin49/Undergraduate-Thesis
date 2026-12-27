@@ -1,0 +1,26 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\begin{scope}[on background layer]
+\node[group,fill=cBlue!3,inner sep=0,minimum width=14.6cm,minimum height=3.35cm] (off) at (0,0) {};
+\node[group,fill=cAqua!4,inner sep=0,minimum width=14.6cm,minimum height=5.6cm] (on) at (0,-5.55) {};
+\end{scope}
+\node[grouplabel,anchor=north west] at ([shift={(5pt,-4pt)}]off.north west) {Off-chain: Intelligence Layer};
+\node[grouplabel,anchor=north west] at ([shift={(5pt,-4pt)}]on.north west) {On-chain: Trust Layer (permissioned Fabric network)};
+\node[bluebox,text width=6.1cm] (py) at (-3.8,-.35) {\textbf{Python}\\local training, federated aggregation,\\DB-BOA, Krum, Shapley, and\\privacy experiments};
+\node[bluebox,text width=4.6cm] (nd) at (4.55,-.35) {\textbf{Node.js application}\\Fabric Gateway SDK};
+\draw[flow] (py) -- node[edgelabel,above,fill=none] {results} (nd);
+\node[aquabox,text width=6.1cm] (cc) at (-3.8,-4.6) {\textbf{Deterministic DBBOAContract}\\leaders, model records, balances,\\reputation};
+\node[aquabox,text width=4.6cm] (en) at (4.55,-4.6) {\textbf{Endorsing peers}\\both organisations};
+\node[aquabox,text width=3.6cm] (rf) at (4.55,-7.25) {\textbf{Raft ordering}};
+\node[aquabox,text width=3.6cm] (vc) at (-.3,-7.25) {\textbf{Peer validation\\and commit}};
+\node[aquabox,text width=3.6cm] (ld) at (-5.1,-7.25) {\textbf{Ledger and\\CouchDB world state}};
+\draw[flow] ([xshift=6mm]nd.south) -- node[edgelabel,right,fill=none,pos=.4,align=left] {transaction\\proposal} ([xshift=6mm]en.north);
+\draw[dflow] ([xshift=-6mm]en.north) -- node[edgelabel,left,fill=none,pos=.66,align=right] {commit\\status} ([xshift=-6mm]nd.south);
+\draw[flow] (en) -- node[edgelabel,above,fill=none] {execute} (cc);
+\draw[flow] (en) -- node[edgelabel,right,fill=none] {endorsed} (rf);
+\draw[flow] (rf) -- (vc);
+\draw[flow] (vc) -- (ld);
+\end{tikzpicture}
+\caption{Off-chain intelligence and deterministic Fabric transaction processing}\label{fig:4.1}
+\end{figure}

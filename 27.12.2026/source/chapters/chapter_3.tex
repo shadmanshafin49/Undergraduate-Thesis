@@ -1,0 +1,160 @@
+\chapter{Requirements, Impacts and Constraints}\label{ch:3}
+
+\section{Final Specifications and Requirements}\label{sec:3.1}
+The final system combines Federated Learning (FL), Adaptive Deep Temporal Context Networks (ADTCN), the Dynamic Butterfly-Billiards Optimisation Algorithm (DB-BOA), privacy protection, Byzantine-robust aggregation, contribution attribution, incentive mechanisms, and a Hyperledger Fabric permissioned consortium blockchain. The main learning federation consists of three banks, represented by BankA, BankB, and BankC. The deployed Fabric network that records their results has two organisations with one peer each. Additional federation sizes are considered where they are required by specific experiments.
+
+\subsection{Technical and Methodological Requirements}\label{sec:3.1.1}
+Federated Learning (FL) is used to train fraud-detection models collaboratively without requiring participating organisations to pool their raw transaction data in a central repository. Each organisation performs training locally and exchanges the model information required by the federation.
+
+The trust and audit functions are provided through a permissioned Hyperledger Fabric network. Participation is limited to authenticated consortium organisations, and relevant system operations can be recorded on a shared, auditable ledger. 
+
+The architecture separates the intelligence layer from the blockchain trust layer. Model training, DB-BOA optimisation, federated aggregation, differential-privacy operations, Byzantine-robust aggregation, and contribution-attribution calculations are performed off-chain. Hyperledger Fabric is used to maintain deterministic records associated with consortium identity, token and reputation state, leader selection, federation activity, and other operations that require an auditable record. 
+
+The on-chain logic is implemented through Fabric chaincode written in Node.js. It maintains organisation and node information, leader-selection records, fraud-related records, federation records, token balances, reputation state, and the transaction history required by the consortium.
+
+DB-BOA is used for two active tasks: detector hyperparameter search and application-level leader selection. A third task, federated aggregation-weight optimisation, is implemented as a fallback and is disabled by default, because Shapley values supply those weights. These tasks have different objectives and are evaluated accordingly. The use of DB-BOA as an optimisation procedure is not, by itself, taken as evidence of improved predictive performance. Likewise, an aggregation weight is not assumed to represent an organisation's fair economic contribution.
+
+ADTCN remains the temporal fraud-detection concept under study. Its design includes Multi-Modal Joint Embedding (MJE), Temporal Context Learning (TCL), and Multiple Time-scale Temporal Attention (MTTA). Two implementations are used: a plain two-layer convolutional network, which is the default detector in all federated experiments, and a dilated-attention network, which is evaluated in the architecture comparison (Section \ref{sec:4.10}). The evaluation does not assume that ADTCN will outperform alternative architectures in every setting. Its behaviour is instead examined across different datasets, temporal constructions, and federation conditions.
+
+Federated Averaging (FedAvg), weighted by the number of samples at each organisation, serves as the principal baseline aggregation method. It provides a reference for evaluating the effects of alternative aggregation procedures and the other mechanisms introduced into the federated pipeline.
+
+Krum is included in designated Byzantine experiments as a security-oriented aggregation mechanism. It is not treated as a measure of participant contribution or fairness. Its behaviour is evaluated under the participant counts, attack types, and experimental conditions relevant to its assumptions rather than being treated as a general defence against every adversarial update.
+
+Differential privacy is examined at two points in the federated pipeline: the model-weight channel and the published contribution-information channel. Keeping these two cases separate makes it possible to study the privacy-utility trade-off while also examining whether privacy perturbation changes the contribution information used by the incentive mechanism.
+
+Shapley values are used for contribution attribution. This task is kept separate from model aggregation and economic reward allocation. Aggregation weights determine how local model parameters contribute to the global model, whereas Shapley-based attribution estimates the marginal contribution associated with participating organisations. Any relationship between the resulting contribution estimates and economic rewards is therefore evaluated rather than assumed.
+
+The token and reputation mechanisms remain part of the consortium's on-chain policy. Chaincode records and applies the defined reward, penalty, balance, and reputation updates deterministically. Deterministic enforcement of these rules does not establish that the underlying policy is fair or that malicious organisations will always be identified. These properties are examined under the adversarial conditions included in the experimental evaluation.
+
+The separation of the main aggregation, security, attribution, privacy, and incentive components is summarised in Figure~\ref{fig:3.1}. The architecture distinguishes global-model construction from contribution attribution and subsequent reward-related operations. In particular, Krum is used for security-oriented selection, whereas Shapley values are used for contribution attribution; these mechanisms therefore serve different purposes within the framework.
+
+\subsection{Dataset and Experimental Requirements}\label{sec:3.1.2}
+The final evaluation is based on five financial datasets: ULB Credit Card, BankSim, PaySim, IBM AMLSim, and the Fraud Detection Handbook. Their structures differ in class imbalance, available customer or account identifiers, temporal information, transaction semantics, and institutional organisation. Using several datasets allows the system to be examined under different data conditions rather than drawing the final conclusions from a single benchmark.
+
+\input{figures/fig_architecture}
+
+ULB Credit Card contains 284,807 transactions, with fraud accounting for approximately 0.17\% of the observations. Because the dataset does not provide persistent customer identifiers, consecutive rows cannot automatically be interpreted as the transaction history of the same customer. It therefore cannot support genuine customer-linked temporal windows or customer-disjoint federation. 
+
+BankSim contains 594,643 transactions associated with 4,112 customers, allowing customer-linked analysis. PaySim provides a large simulated mobile-money environment. IBM AMLSim provides account and native-bank structure for anti-money-laundering-oriented evaluation, while the Fraud Detection Handbook provides customer and terminal identities together with temporal information.
+
+Each dataset is examined before the main experiments are interpreted. This reconnaissance considers temporal ordering, available entity identifiers, possible leakage, institutional-label artefacts, and other dataset-specific characteristics that could create misleading predictive signals. Dataset derivations that introduce invalid predictive shortcuts are excluded from the corresponding model evaluation. Where supported by the available identifiers, the experimental design distinguishes stratified federation from entity-disjoint federation. It also distinguishes global transaction windows from entity-linked temporal windows. This distinction is particularly important for ADTCN because the meaning of a temporal sequence depends on how the observations in that sequence are related.
+
+The Matthews Correlation Coefficient (MCC) is the primary classification metric because the fraud-detection tasks are highly imbalanced. Accuracy, balanced accuracy, precision, recall, sensitivity, specificity, and F1-score are reported as supplementary measures where appropriate. Accuracy alone is not used as the main indicator of detector quality.
+
+Experimental conditions are also subject to explicit testability requirements. If the underlying federated detector is not functioning adequately for a particular condition, or if the assumptions required by a downstream mechanism cannot be satisfied, that condition is reported as limited or untestable. It is not counted automatically as either a success or a failure of the downstream mechanism.
+
+\subsection{Software and Resource Requirements}\label{sec:3.1.3}
+
+\textbf{Machine Learning Implementation.} The experimental pipeline, ADTCN models, federated-learning procedures, and DB-BOA optimisation are implemented in Python together with the required numerical and machine-learning libraries.
+
+\textbf{Blockchain Infrastructure.} Hyperledger Fabric provides the permissioned blockchain infrastructure and is deployed in a consortium environment using Docker. The application layer communicates with the blockchain network through the corresponding Fabric interfaces.
+
+\textbf{Smart Contract Logic.} The DBBOAContract is implemented as Node.js chaincode. It manages deterministic on-chain state associated with incentive operations, reputation updates, leader-selection records, and other ledger operations required by the prototype.
+
+\textbf{Privacy, Robustness, and Attribution Components.} Differential-privacy perturbation, Krum-based Byzantine experiments, and exact or approximate Shapley-based contribution calculations are implemented as distinct experimental components. They can be evaluated separately when an individual effect needs to be isolated and together when their interaction forms part of the research question. This separation is necessary because privacy, robustness, aggregation, contribution attribution, and economic incentives address different system objectives.
+
+\textbf{Reproducibility Requirements.} Experimental comparisons use recorded random seeds and controlled software, numerical, and thread environments where required. Configurations and result files are retained so that the provenance of each experiment can be traced. For paired comparisons that depend on stochastic evaluation, shared evaluation samples are used where applicable.
+
+\textbf{Development Environment.} The prototype is implemented using Python, Node.js, Docker, and Hyperledger Fabric. It does not require proof-of-work mining hardware.
+
+Table~\ref{tab:3.1} summarises these requirements by component.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Summary of the final system and experimental requirements}\label{tab:3.1}
+\begin{tabular}{@{}L{3.0cm}L{3.3cm}L{7.8cm}@{}}
+\toprule \textbf{Component} & \textbf{Role} & \textbf{Requirement}\\ \midrule
+Federated Learning (FL) & Collaborative training & Raw transaction data remain local to participating organisations, while the model information required for federation is exchanged.\\
+ADTCN & Temporal fraud detection & Evaluated across different datasets, temporal constructions, and federation conditions without assuming universal superiority over alternative architectures.\\
+FedAvg & Baseline aggregation & Provides the principal sample-size-weighted aggregation baseline for the federated experiments.\\
+DB-BOA & Optimisation & Evaluated for detector hyperparameter search and leader selection; aggregation-weight search is a disabled fallback.\\
+Krum & Byzantine robustness & Evaluated in designated adversarial experiments under the participant and attack conditions relevant to its assumptions.\\
+Differential Privacy & Privacy protection & Evaluated separately for the model-weight channel and the published contribution-information channel.\\
+Shapley Values & Contribution attribution & Treated separately from model aggregation and economic reward allocation.\\
+Hyperledger Fabric & Trust and audit layer & Non-deterministic machine-learning operations remain off-chain, while selected consortium state and auditable operations are handled through deterministic chaincode.\\
+Financial Datasets & Multi-dataset evaluation & ULB Credit Card, BankSim, PaySim, IBM AMLSim, and the Fraud Detection Handbook are evaluated according to their available temporal, entity, and institutional structures.\\
+Evaluation Metrics & Performance assessment & MCC is the primary classification metric, with additional classification metrics reported where appropriate.\\
+Reproducibility & Experimental control & Seeds, relevant software and numerical environments, thread settings, configurations, and experiment provenance are controlled and recorded where required.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Societal Impact}\label{sec:3.2}
+The framework addresses collaborative financial fraud detection without requiring participating institutions to pool their complete raw transaction datasets. Federated learning allows model training to take place locally, while Hyperledger Fabric provides a permissioned layer for recording and auditing selected consortium operations. This design can support institutional control over local data while still allowing organisations to participate in collaborative model development. 
+
+Using several datasets also reduces the dependence of the evaluation on the characteristics of a single financial benchmark. The datasets differ in temporal structure, available customer or account identifiers, institutional structure, and class imbalance. Results observed under one dataset condition are therefore not assumed to apply automatically to another. The evaluation instead considers where behaviour remains consistent and where it changes with the dataset or experimental setting. 
+
+Privacy introduces a further consideration because the information exchanged by the federation can affect both fraud-detection utility and participant incentives. Perturbing model information may change predictive performance, while perturbing information used for contribution attribution may change the contribution ranking on which rewards are based. The privacy experiments therefore consider these effects together rather than treating privacy protection and incentive behaviour as unrelated concerns.
+
+The proposed architecture demonstrates a permissioned approach to collaborative financial analytics without centralised pooling of complete raw transaction datasets. Its scope, however, remains that of a research prototype. The experimental findings should not be interpreted as evidence that deployment of the framework would automatically reduce systemic fraud, improve economic inclusion, or provide production-level banking security.
+
+\section{Environmental Impact}\label{sec:3.3}
+The framework uses a permissioned Hyperledger Fabric network rather than a public blockchain based on energy-intensive proof-of-work mining. Its blockchain layer operates within a consortium-controlled infrastructure, where transaction processing and ledger updates do not depend on competitive cryptocurrency mining. Federated learning also allows each participating organisation to train its model locally without repeatedly transferring complete raw institutional datasets to a centralised training repository. The prototype can be implemented using conventional computing resources and does not require specialised proof-of-work mining hardware.
+
+The experimental evaluation nevertheless has non-trivial computational requirements. Neural-network training is repeated across multiple datasets and random seeds, while additional computation is required for DB-BOA optimisation, differential-privacy experiments, Byzantine-robustness evaluation, and contribution-attribution calculations. The environmental consideration is therefore mainly associated with avoiding proof-of-work blockchain infrastructure and unnecessary centralisation of raw data rather than claiming that the complete framework has low computational requirements.
+
+DB-BOA is not treated as a source of environmental benefit on the assumption that it necessarily reduces the number of model evaluations or computational cost. Its optimisation behaviour is evaluated empirically, and the revised study does not assume that it is predictively or computationally superior to a sensible hand-selected configuration.
+
+The token and reputation mechanisms are retained as economic and governance components of the prototype. They are not treated as established mechanisms for reducing computational waste. Their behaviour depends on the federation and adversarial conditions under which they are evaluated.
+
+\section{Ethical Issues}\label{sec:3.4}
+The framework is designed around institutional control of local transaction data. Model training takes place within participating organisations, while access to the consortium network is restricted to authenticated institutions. Hyperledger Fabric provides an auditable record of relevant consortium operations and supports deterministic execution of the agreed chaincode logic across endorsing peers. 
+
+Keeping raw data within an institution does not, however, provide a complete privacy guarantee. Information exchanged during federated learning may still reveal information about the underlying data. For this reason, the framework includes differential-privacy experiments and distinguishes between privacy protection applied to the model-weight channel and protection applied to the published contribution-information channel.
+
+Privacy also raises an issue for economic fairness. If privacy perturbation changes an organisation's estimated contribution ranking, the reward derived from that ranking may also change even though the organisation's underlying contribution has not necessarily changed. Privacy protection and incentive fairness are therefore treated as interacting concerns rather than independent properties of the system. 
+
+The token and reputation rules are implemented through deterministic chaincode so that the defined reward, penalty, balance, and reputation updates can be recorded and audited. Deterministic execution of these rules does not establish that the underlying policy is fair or secure. The adversarial evaluation therefore examines conditions in which reputation-based isolation may fail or produce undesirable participant rankings.
+
+For the same reason, the reputation mechanism is not assumed to produce fair or honest participation automatically. It remains part of the prototype as an economic and governance mechanism, but its ability to distinguish malicious from legitimate participants must be evaluated under the relevant adversarial conditions. 
+
+Research integrity is also treated as part of the ethical responsibility of the study. Negative results, contradictory findings, invalidated result files, and untestable experimental conditions are retained in the research record rather than being omitted because they do not support an expected outcome. For designated experiments, predictions are recorded before execution together with explicit falsification criteria. This allows prior expectations to be distinguished from interpretations made after the experimental results are observed.
+
+\section{Standards}\label{sec:3.5}
+The Hyperledger Fabric implementation follows the requirement that state-changing operations executed through chaincode produce deterministic results across endorsing peers. Stochastic machine-learning and optimisation procedures are therefore kept off-chain. Only the records and outcomes required by the consortium are submitted to the blockchain through deterministic chaincode operations. State-mutating chaincode functions do not rely on uncontrolled non-deterministic operations. Blockchain state transitions are determined from the supplied inputs and relevant transaction context so that endorsing peers can execute the same chaincode logic consistently.
+
+The federated-learning design follows a privacy-oriented approach in which raw institutional transaction data remain within the participating organisation and only the information required by the federated-learning process is exchanged. Local data retention is not treated as an absolute privacy guarantee. Differential-privacy experiments are therefore included to evaluate explicit protection of the information shared through the federated pipeline.
+
+Reproducibility requirements are incorporated into the experimental methodology. Random seeds and relevant software, numerical, and thread configurations are recorded and controlled where required. Experiment provenance is retained, and pre-specified predictions are recorded for designated experiments. Preliminary or smoke-test outputs are not treated as final experimental evidence.
+
+The implementation of DB-BOA and ADTCN follows the algorithmic foundation adopted from the work of Prabanand and Thanabal~\cite{prabanand2025}. Retaining this algorithmic structure does not imply acceptance of the performance claims associated with the base work. In the revised evaluation, the implemented components are tested under the multi-dataset experimental protocol rather than assuming that their behaviour will remain the same across different datasets and experimental conditions. 
+
+The framework is implemented primarily with open-source technologies, including Hyperledger Fabric, Python, Node.js, Docker, and the associated machine-learning libraries. The use of these technologies supports inspection of the implementation and the reproduction of experiments when the corresponding configurations, environments, and experimental records are available.
+
+\section{Project Management Plan}\label{sec:3.6}
+The project follows a structured development and evaluation process organised into separate phases. The final research process extends beyond the original implementation plan by incorporating controlled auditing, reproducibility checks, multi-dataset evaluation, privacy experiments, adversarial testing, and contribution-attribution analysis.
+
+\subsection{Schedule}\label{sec:3.6.1}
+
+\textbf{Literature Review and Problem Analysis.} The project begins with a review of the base work and related research in financial fraud detection, federated learning, temporal neural networks, optimisation, permissioned blockchain systems, privacy, Byzantine robustness, contribution attribution, and incentive mechanisms. This review establishes the technical background and identifies the research gaps addressed by the experimental study.
+
+\textbf{Framework Design and Architecture Development.} The FL-ADTCN framework combines a three-bank learning federation in an off-chain intelligence layer with a two-organisation Hyperledger Fabric network in an on-chain trust and audit layer. The architecture defines the roles of ADTCN, DB-BOA, federated learning, chaincode, and consortium state management while keeping stochastic machine-learning and optimisation procedures outside the deterministic blockchain environment.
+
+\textbf{Model Development and Integration.} The federated-learning pipeline and Hyperledger Fabric chaincode are implemented and integrated through the application interface between the off-chain computation layer and the blockchain network. This phase establishes the communication required for the selected model-related and consortium records to be handled by the appropriate layer.
+
+\textbf{Optimisation and Security Evaluation.} The evaluation examines DB-BOA search behaviour, federated aggregation, Krum-based Byzantine robustness, differential privacy, Shapley-based contribution attribution, and token and reputation behaviour as distinct mechanisms. Their objectives are kept separate so that optimisation, security, privacy, contribution attribution, and incentives are not treated as equivalent measures of system performance.
+
+\textbf{Dataset Reconnaissance and Multi-Dataset Evaluation.} The experimental evaluation covers ULB Credit Card, BankSim, PaySim, IBM AMLSim, and the Fraud Detection Handbook. Before the main experiments are interpreted, each dataset is examined for temporal structure, available entity identifiers, institutional structure, class imbalance, leakage risks, and suitability for the relevant experimental conditions.
+
+\textbf{Controlled Audit and Reproducibility Validation.} Unexpected, contradictory, or unusually strong results are subjected to controlled re-evaluation. Where applicable, this process uses recorded random seeds, controlled software and numerical environments, consistent thread settings, shared evaluation samples, and traceable result files. Claims that are not supported after these checks are not retained as validated findings.
+
+\textbf{Experimental Evaluation and Analysis.} The final evaluation examines both the integrated federated system and its individual mechanisms across the selected datasets and experimental conditions. The analysis considers temporal construction, model architecture, federated aggregation, privacy protection, Byzantine robustness, contribution attribution, incentive behaviour, and blockchain execution. MCC is used as the primary classification metric for the imbalanced fraud-detection tasks, while additional metrics are reported where appropriate.
+
+\textbf{Pre-registration and Falsification.} For designated experiments, expected outcomes and the conditions that would contradict those expectations are recorded before execution. Predictions that are not supported by the observed results remain part of the research record rather than being rewritten after the experiment.
+
+\textbf{Documentation and Thesis Preparation.} The final documentation records the implemented architecture, experimental procedures, validated findings, limitations, and claims that were changed or discarded following the audit. Numerical values and conclusions are retained as final findings only when they are supported by the corresponding experimental evidence.
+
+\subsection{Budget Considerations}\label{sec:3.6.2}
+
+\textbf{Software Cost.} The principal software components, including Hyperledger Fabric, Python, Node.js, Docker, and the associated machine-learning libraries, are open source. The research prototype therefore does not require substantial proprietary software-licensing expenditure for these components.
+
+\textbf{Computational Resources.} The prototype does not require specialised proof-of-work mining hardware and can be executed using conventional computing resources, including suitable cloud-based environments. However, multi-dataset neural-network training, multi-seed experiments, optimisation audits, privacy sweeps, adversarial evaluation, and contribution-attribution calculations introduce non-trivial computational and execution-time requirements.
+
+\textbf{Deployment Cost.} The research prototype demonstrates that the framework can be implemented without proprietary blockchain software or specialised mining hardware. This does not imply that a production deployment would have negligible operating costs. A real institutional deployment would introduce additional requirements related to infrastructure, governance, monitoring, maintenance, security, and regulatory compliance.
+
+\subsection{Resource Management}\label{sec:3.6.3}
+Project resources are distributed across blockchain configuration, machine-learning implementation, optimisation, privacy evaluation, adversarial testing, contribution attribution, dataset preparation, reproducibility auditing, and experimental analysis. The expanded evaluation also requires resources to be managed across multiple datasets and repeated experimental conditions.
+
+The implementation is modular, separating the model, optimisation, blockchain, utility, and experimental components. This organisation allows individual mechanisms to be tested or modified without requiring the entire system to be redesigned. 
+
+Experiment provenance is maintained throughout the evaluation. For long-running experiments, configurations and resulting files are kept traceable. Multi-seed and cross-dataset experiments are conducted under controlled conditions where required so that changes caused by experimental configuration are not confused with the effects of the mechanisms being evaluated.

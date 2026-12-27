@@ -1,0 +1,50 @@
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% ---------- datasets
+\node[greybox,text width=14cm] (data) at (0,0) {\textbf{Dataset preparation (each dataset is evaluated separately)}\\
+ULB \textbullet\ BankSim \textbullet\ PaySim \textbullet\ AMLSim \textbullet\ Fraud Detection Handbook\\
+schema and leakage checks $\to$ temporal ordering $\to$ windows $\to$ partition};
+% ---------- local training
+\node[bluebox,text width=3.7cm] (A) at (-4.8,-3.2) {\textbf{BankA}\\local data $\to$ detector};
+\node[bluebox,text width=3.7cm] (B) at (0,-3.2) {\textbf{BankB}\\local data $\to$ detector};
+\node[bluebox,text width=3.7cm] (C) at (4.8,-3.2) {\textbf{BankC}\\local data $\to$ detector};
+\begin{scope}[on background layer]
+  \node[group,fill=cBlue!3,inner sep=0,minimum width=14.6cm,minimum height=2.3cm] (loc) at (0,-2.95) {};\end{scope}
+\node[grouplabel,anchor=north west] at ([shift={(4pt,-3pt)}]loc.north west) {Off-chain: local institutional training};
+\node[orangebox,font=\scriptsize,inner sep=3pt,anchor=north east] (j1) at ([shift={(-5pt,-4pt)}]loc.north east) {DB-BOA Job 1: hyperparameter search};
+\draw[flow] (data.south) -- (loc.north);
+% ---------- shared parameters
+\node[box,text width=6.4cm] (par) at (0,-5.7) {\textbf{Local model parameters}\\weight-channel arm: Gaussian noise added here};
+\node[bluebox,text width=6cm] (agg) at (-3.8,-7.8) {\textbf{Aggregation}\\sample-size-weighted FedAvg \emph{or}\\Krum selection (security)};
+\node[bluebox,text width=6cm] (glob) at (-3.8,-9.75) {\textbf{Global model}\\predictive evaluation (MCC)};
+\node[aquabox,text width=6cm] (shap) at (3.8,-7.8) {\textbf{Contribution attribution}\\coalition utility $\to$ Shapley values};
+\node[aquabox,text width=6cm] (pub) at (3.8,-9.75) {\textbf{Published contribution}\\contribution-channel arm:\\Gaussian noise added here};
+\begin{scope}[on background layer]
+  \node[group,fill=black!1,inner sep=0,minimum width=14.6cm,minimum height=6.25cm] (off) at (0,-7.6) {};\end{scope}
+\node[grouplabel,anchor=north west,align=left] at ([shift={(4pt,-3pt)}]off.north west) {Off-chain:\\federation};
+\draw[flow] (loc.south) -- (par.north);
+\draw[flow] (par.south) -- ++(0,-3.5mm) -| (agg.north);
+\draw[flow] (par.south) -- ++(0,-3.5mm) -| (shap.north);
+\draw[flow] (agg) -- (glob);
+\draw[flow] (shap) -- (pub);
+% ---------- gateway
+\node[greybox,text width=5.4cm] (gw) at (0,-13.1) {\textbf{Node.js application and\\Fabric Gateway SDK} (off-chain)};
+\node[orangebox,font=\scriptsize,inner sep=3pt] (j2) at (0,-11.6) {DB-BOA Job 2: leader selection};
+\draw[flow] (j2) -- (gw);
+\draw[flow] (glob.south) |- (gw.west);
+\draw[flow] (pub.south) |- (gw.east);
+\node[edgelabel] at (-3.8,-11.6) [align=center] {model hash\\and metrics};
+\node[edgelabel] at (3.8,-11.6) [align=center] {reward\\weights};
+% ---------- on-chain
+\node[aquabox,text width=6cm] (cc) at (-3.6,-16.05) {\textbf{Deterministic chaincode}\\provenance, leader, tokens, reputation};
+\node[aquabox,text width=6cm] (led) at (3.6,-16.05) {\textbf{Consortium ledger}\\blocks and CouchDB world state};
+\begin{scope}[on background layer]
+  \node[group,fill=cAqua!4,inner sep=0,minimum width=14.6cm,minimum height=2.3cm] (on) at (0,-15.8) {};\end{scope}
+\node[grouplabel,anchor=north west] at ([shift={(4pt,-3pt)}]on.north west) {On-chain: Hyperledger Fabric trust layer};
+\draw[flow] (gw.south) -- (on.north);
+\draw[flow] (cc) -- (led);
+\end{tikzpicture}
+\caption[Revised FL-ADTCN architecture]{Revised FL-ADTCN architecture. Aggregation (blue path) and contribution attribution (green path) are separate, privacy noise enters at one of two alternative points, and only deterministic records reach the ledger. The DB-BOA aggregation-weight search (Job 3) is a disabled fallback and is not shown.}
+\label{fig:3.1}
+\end{figure}

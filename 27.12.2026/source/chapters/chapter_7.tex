@@ -1,0 +1,82 @@
+\chapter{Discussion}\label{ch:7}
+The revised evaluation changes the interpretation of FL-ADTCN from a performance-centred framework to a mechanism-centred system study. The central question is no longer whether one detector or optimiser consistently outperforms its alternatives, but how privacy, aggregation, contribution attribution, robustness, and incentives interact under different data structures and experimental conditions. The five-dataset evaluation, adversarial tests, privacy experiments, and reproducibility controls collectively show that these mechanisms cannot be interpreted independently of the data and evaluation environment in which they operate.
+
+\section{What the Five Datasets Actually Say}\label{sec:7.1}
+The central cross-dataset finding is that many observed effects are not properties of ``fraud detection'' in the abstract. They depend on dataset semantics, label-generation processes, entity structure, temporal resolution, partitioning, and window construction. A mechanism that improves utility under one dataset condition can have a different effect under another.
+
+For example, Krum improves measured utility under some conditions but reduces it under others. Entity linkage improves the evaluated architectures on BankSim and AMLSim, whereas terminal-linked constructions produce the opposite effect on the Handbook. ADTCN can rank highly under a floor-level AMLSim condition while ranking below simpler alternatives on BankSim.
+
+These differences do not invalidate the multi-dataset evaluation. They are an important result of it. A finding that appears in only one dataset should not automatically be interpreted as a general property of the system. The revised thesis therefore scopes claims to the conditions under which they were measured and does not assign a causal explanation where the available experiments cannot establish one.
+
+The datasets also differ in what they represent. AMLSim models anti-money-laundering behaviour rather than identical card-fraud behaviour, and its results are therefore interpreted as evidence from a related financial-crime setting rather than as a direct replication of the ULB or card-fraud task. Similarly, the absence or presence of customer, account, or terminal identifiers changes what a temporal window can legitimately represent. Dataset semantics and experimental construction are therefore part of the mechanism evaluation rather than merely preprocessing details.
+
+\section{The Core Privacy--Incentive Contribution}\label{sec:7.2}
+The strongest surviving contribution concerns the interaction between privacy protection and economic attribution. In the evaluated FL-ADTCN design, privacy and incentives share a causal pathway: contribution estimates depend on model behaviour, while economic rewards depend on those contribution estimates. A perturbation applied to the shared model can therefore affect both predictive utility and the ordering used for reward allocation.
+
+The alternative placement of protection on the published contribution information preserves contribution ordering more effectively than perturbing the shared model weights at a moderate noise level in every condition tested. However, this result is conditional rather than universal. On the entity-disjoint Handbook split, the published channel wins at only 9 of the 11 registered noise levels and so fails the pre-registered criterion of 10, and in five other conditions the outcome depends on how ties are counted. This boundary condition is scientifically important because it identifies a regime in which privacy protection and incentive attribution cannot safely be assumed to remain compatible.
+
+The resulting contribution is therefore not a claim that one privacy mechanism is universally preferable. Rather, the experiments demonstrate that the location of privacy protection within the information flow can determine whether predictive utility and economic attribution remain aligned. Privacy should consequently be evaluated jointly with the downstream attribution and incentive objectives whenever those objectives depend on the protected information.
+
+\section{Separating Aggregation, Attribution, and Reward}\label{sec:7.3}
+An important conceptual clarification introduced by the revised thesis is that aggregation utility, contribution attribution, and economic reward are distinct objectives.
+
+\begin{itemize}
+  \item \textbf{Aggregation} determines how participant updates are combined to produce a global model.
+  \item \textbf{Contribution attribution} estimates the extent to which a participant's information or update contributes to the resulting model or validation objective.
+  \item \textbf{Reward allocation} converts an attribution signal, together with any policy constraints, into an economic distribution.
+\end{itemize}
+These quantities should not be treated as mathematically identical merely because they are computed within one system. An optimisation weight selected for model aggregation is not automatically a measure of a participant's economic contribution, and a contribution estimate is not automatically a security decision. Likewise, a reward weight is a policy output rather than necessarily an optimisation output. 
+
+The implementation reflects this distinction. FedAvg or Krum produces the global model, Shapley values supply the contribution and reward weights, and the DB-BOA aggregation-weight search of the original design is disabled. An aggregation method can improve predictive performance without producing a reliable contribution ranking, while an attribution method can provide a contribution estimate without determining how updates should be aggregated. The revised experiments therefore treat these mechanisms as related but separately testable components.
+
+\section{Why the Negative Results Matter}\label{sec:7.4}
+Several headline expectations became narrower after the audit. The repaired DB-BOA search did not demonstrate a reliable predictive advantage over the hand-set configuration. ADTCN did not consistently outperform simpler architectures across the five datasets. Krum showed counterexamples under label-flip behaviour, and the reputation-based incentive mechanism did not reliably isolate malicious participants under all evaluated conditions.
+
+These negative results constrain the design space rather than simply reducing the value of the framework. They indicate that search automation should be evaluated against strong baseline strategies, architecture selection should account for dataset structure and temporal assumptions, and economic attribution should not be treated as an adversarial detector without independent security evidence.
+
+The same principle applies to the blockchain measurements. The Fabric measurements do not support the throughput and latency values quoted in the early draft. The mean commit latency of approximately 2,115.9~ms and the peak goodput of approximately 40.3 TPS at ten concurrent clients indicate that the 300~ms latency-reward threshold in the chaincode is not achievable in the evaluated environment. The incentive rule must therefore be interpreted as an experimental policy condition rather than evidence of production-level network performance.
+
+\section{Revised Claim Status}\label{sec:7.5}
+The revised thesis explicitly distinguishes between supported, conditional, falsified or retired, and untestable claims. This distinction prevents experimental observations from being presented more broadly than the evidence permits. The claim-status framework is itself part of the revised methodology. A claim is not treated as supported merely because a favourable result exists in one configuration. Conversely, a counterexample does not necessarily establish universal failure. The revised interpretation therefore records the conditions, scope, and testability of each major claim. Table~\ref{tab:7.1} sets the original position on each topic beside the revised one.
+
+\begin{table}[htbp]
+\centering\tabfont\footnotesize
+\caption{Original claims and revised evidence-based positions}\label{tab:7.1}
+\begin{tabular}{@{}L{2.4cm}L{5.0cm}L{6.7cm}@{}}
+\toprule \textbf{Topic} & \textbf{Original position} & \textbf{Revised position}\\ \midrule
+ADTCN performance & The early draft presented FL-ADTCN as the highest-performing model, with 97.38\% accuracy. & The headline values are withdrawn. The rank of ADTCN varies by dataset and window and is frequently below simpler baselines.\\ \addlinespace
+DB-BOA search & The searched configuration was described as an optimum. One paired run in the accepted thesis already showed no gain. & The repaired search does not demonstrate a reliable predictive improvement over the hand-set default.\\ \addlinespace
+Krum & The attacker was rejected in every tested case on ULB. & Krum rejects most attacks, but label flipping defeats it on the Handbook. The native AMLSim federation has too few banks for the required sweep.\\ \addlinespace
+Incentive isolation & A Byzantine participant was described as automatically isolated. & Isolation depends on the dataset and attack. It fails on both Handbook partitions and can rank an honest participant below an attacker.\\ \addlinespace
+Privacy contribution & The benefit was summarised as a multiplicative improvement factor. & The factor is retired. Protecting the published contribution preserves ranking better at a moderate noise level, but the entity-disjoint Handbook split fails the registered criterion.\\ \addlinespace
+Blockchain performance & The early draft quoted 85 TPS, 180~ms latency, and a reachable 300~ms bonus. & Measured peak goodput is 40.3 TPS and mean commit latency is 2,115.9~ms, so the 300~ms bonus is unreachable in the evaluated environment.\\ \addlinespace
+Reproducibility & The evidence consisted of single runs, two of which contradicted each other. & Pinned environments, multiple seeds, pre-registration, and recorded result provenance are used throughout.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Threats to Validity}\label{sec:7.6}
+Several threats limit the generalisation of the findings.
+
+\begin{itemize}
+  \item \textbf{Dataset semantics:} The five datasets do not represent identical financial-fraud tasks. AMLSim represents anti-money-laundering activity rather than card fraud, and its results are interpreted accordingly rather than pooled as equivalent evidence.
+  \item \textbf{Entity and temporal structure:} The presence or absence of customer, account, or terminal identifiers changes the meaning of temporal windows. In particular, ULB does not provide a customer identifier, so consecutive ten-row windows cannot be assumed to represent one customer's behavioural history.
+  \item \textbf{Partition and window effects:} PaySim global windows contain time-order label information and therefore cannot automatically be interpreted as an uncontaminated no-linkage control. Comparisons involving linkage and temporal construction must therefore be read within their specific experimental definitions.
+  \item \textbf{Robust-aggregation assumptions:} Krum's guarantees depend on assumptions about federation size and the number and behaviour of adversarial participants. Conditions that do not satisfy those assumptions cannot be interpreted as complete tests of Krum's theoretical robustness.
+  \item \textbf{Environment dependence:} Fabric throughput and latency measurements depend on the evaluated hardware, network configuration, deployment topology, transaction workload, and implementation. The measured network had two organisations with one peer each on a single host, so the results should not be interpreted as universal Hyperledger Fabric performance characteristics.
+  \item \textbf{Attribution scalability:} Contribution attribution becomes increasingly computationally demanding as the number of participants increases. The current experiments therefore do not establish scalability to large banking federations.
+  \item \textbf{Shared validation and governance:} The evaluated attribution and reward procedures depend on shared validation assumptions that would require institutional governance, independent auditing, and clearly defined authority boundaries in a production environment.
+  \item \textbf{Private-incentive reproducibility:} Some incentive-related observations depend on the available private or locally generated experimental conditions and therefore should not be generalised beyond the configurations for which reproducible evidence is available.
+\end{itemize}
+
+\section{Revised Novelty and Scientific Contribution}\label{sec:7.7}
+The revised novelty of FL-ADTCN does not depend on demonstrating universal superiority of its detector, optimiser, aggregation method, or incentive mechanism. Instead, the contribution lies in the controlled study of mechanism interaction and the identification of boundary conditions that determine when those mechanisms remain compatible.
+
+Three aspects are particularly relevant. First, the study demonstrates that privacy protection can alter not only predictive utility but also the contribution signal used for economic attribution. Second, the multi-dataset design demonstrates that entity structure, temporal construction, and dataset semantics can reverse or substantially modify observed mechanism effects. Third, the adversarial and reproducibility audit demonstrates how explicit controls, pre-registration, failure criteria, and result provenance can convert unsupported expectations into falsifiable experimental claims.
+
+The resulting contribution is therefore both constructive and diagnostic: the thesis provides an integrated federated and blockchain-based architecture while also documenting conditions under which its component mechanisms succeed, interact, or fail. This shifts the scientific claim from system-wide superiority toward mechanism-level understanding and empirically bounded generalisation.
+
+\section{Implications for Deployability}\label{sec:7.8}
+The revised results support the feasibility of integrating federated learning, contribution attribution, and blockchain-based coordination as an experimental architecture, but they do not establish production readiness. The measured Fabric bottlenecks, incentive-threshold mismatch, attribution scalability, dataset dependence, and adversarial boundary conditions must be addressed before deployment in a banking environment.
+
+Accordingly, deployability should be interpreted as a future engineering and governance objective rather than as a conclusion established by the current prototype. A production implementation would require institution-grade authentication and key management, operational monitoring, independent validation and audit procedures, model rollback mechanisms, larger federation tests, and security policies that remain effective when contribution evidence is noisy or adversarial.

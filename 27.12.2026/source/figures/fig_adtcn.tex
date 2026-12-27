@@ -1,0 +1,32 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\begin{scope}[on background layer]
+\node[group,fill=black!1,inner sep=0,minimum width=14.6cm,minimum height=2.75cm] (g1) at (0,0) {};
+\node[group,fill=black!1,inner sep=0,minimum width=14.6cm,minimum height=5.2cm] (g2) at (0,-4.4) {};
+\end{scope}
+\node[grouplabel,anchor=north west] at ([shift={(5pt,-4pt)}]g1.north west) {(a) Plain CNN: default detector};
+\node[greybox,text width=1.75cm] (x) at (-6.05,-.35) {Window\\$10\times m$};
+\node[bluebox,text width=2.15cm] (c1) at (-3.25,-.35) {Conv1d, $F$\\kernel 3\\ReLU};
+\node[bluebox,text width=2.15cm] (c2) at (-.15,-.35) {Conv1d, $2F$\\kernel 3\\ReLU};
+\node[bluebox,text width=2cm] (mp) at (2.85,-.35) {Global max\\over time};
+\node[greybox,text width=2cm] (o) at (5.75,-.35) {Linear:\\fraud or not};
+\draw[flow] (x)--(c1); \draw[flow] (c1)--(c2); \draw[flow] (c2)--(mp); \draw[flow] (mp)--(o);
+\node[grouplabel,anchor=north west] at ([shift={(5pt,-4pt)}]g2.north west) {(b) Dilated-attention ADTCN: architecture comparison};
+\node[greybox,text width=1.75cm] (y) at (-6.05,-4.7) {Window\\$10\times m$};
+\node[bluebox,text width=2.9cm] (d1) at (-2.85,-3.4) {Causal conv, $r=1$};
+\node[bluebox,text width=2.9cm] (d2) at (-2.85,-4.7) {Causal conv, $r=2$};
+\node[bluebox,text width=2.9cm] (d3) at (-2.85,-6) {Causal conv, $r=4$};
+\node[aquabox,text width=3.6cm] (at) at (1.95,-3.85) {\textbf{Attention context}\\$\alpha_t=\mathrm{softmax}(W_ah_t)$\\$c=\sum_t\alpha_t h_t$};
+\node[aquabox,text width=3.6cm] (mx) at (1.95,-5.85) {\textbf{Global max}\\over time};
+\node[greybox,text width=2cm] (o2) at (5.75,-4.85) {Concatenate,\\linear:\\fraud or not};
+\draw[flow] (y.north) |- (d1.west);
+\draw[flow] (d1)--(d2); \draw[flow] (d2)--(d3);
+\draw[line width=.7pt,draw=cInk!80] (d3.east) -- (-.6,-6) node[edgelabel,above,fill=none,xshift=-3mm] {$h_t$};
+\draw[flow] (-.6,-6) |- (at.west);
+\draw[flow] (-.6,-6) |- (mx.west);
+\draw[flow] (at.east) -| ([xshift=-3mm]o2.west) -- (o2.west);
+\draw[flow] (mx.east) -| ([xshift=-3mm]o2.west) -- (o2.west);
+\end{tikzpicture}
+\caption[The two detector implementations]{The two detector implementations: (a) the plain CNN used as the default detector, with $F$ filters and $m$ input features; (b) the ADTCN with three residual, causal, dilated convolutions and temporal attention}\label{fig:4.3}
+\end{figure}

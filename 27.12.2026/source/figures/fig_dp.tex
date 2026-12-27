@@ -1,0 +1,25 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[greybox,text width=5cm] (p) at (0,0) {\textbf{Local model parameters}};
+\begin{scope}[on background layer]
+\node[group,fill=cOrange!3,inner sep=0,minimum width=7cm,minimum height=6.35cm] (ga) at (-3.8,-4.35) {};
+\node[group,fill=cBlue!3,inner sep=0,minimum width=7cm,minimum height=6.35cm] (gb) at (3.8,-4.35) {};
+\end{scope}
+\node[grouplabel,anchor=north] at ([yshift=-4pt]ga.north) {Condition A: weight channel};
+\node[grouplabel,anchor=north] at ([yshift=-4pt]gb.north) {Condition B: contribution channel};
+\node[orangebox,text width=5.8cm] (a1) at (-3.8,-2.75) {\textbf{Gaussian noise on model weights}};
+\node[box,text width=5.8cm] (a2) at (-3.8,-4.6) {Aggregation, predictive evaluation,\\and coalition utility};
+\node[box,text width=5.8cm] (a3) at (-3.8,-6.45) {Shapley values from noisy models};
+\node[box,text width=5.8cm] (b1) at (3.8,-2.75) {Unperturbed model parameters};
+\node[box,text width=5.8cm] (b2) at (3.8,-4.6) {Coalition utility and\\Shapley values from exact models};
+\node[orangebox,text width=5.8cm] (b3) at (3.8,-6.45) {\textbf{Gaussian noise on\\published Shapley values}};
+\node[greybox,text width=5.2cm] (c) at (0,-8.9) {Compare contribution\\ordering and inversions};
+\draw[flow] (p.south) -- ++(0,-3.5mm) -| (ga.north);
+\draw[flow] (p.south) -- ++(0,-3.5mm) -| (gb.north);
+\draw[flow] (a1)--(a2); \draw[flow] (a2)--(a3); \draw[flow] (b1)--(b2); \draw[flow] (b2)--(b3);
+\draw[flow] (ga.south) |- (c.west);
+\draw[flow] (gb.south) |- (c.east);
+\end{tikzpicture}
+\caption{The two alternative privacy placements compared in this thesis}\label{fig:4.4}
+\end{figure}

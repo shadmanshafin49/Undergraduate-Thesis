@@ -1,0 +1,567 @@
+\chapter{Proposed Methodology}\label{ch:4}
+
+\section{Methodological Overview and Revised Research Position}\label{sec:4.1}
+This chapter presents the complete methodology of the revised FL-ADTCN framework. The implemented system retains the principal engineering components of the original thesis---Federated Learning (FL), the Adaptive Deep Temporal Context Network (ADTCN), the Dynamic Butterfly--Billiards Optimisation Algorithm (DB-BOA), Hyperledger Fabric, and an on-chain incentive mechanism---but the role of these components is defined more carefully following the extended experimental audit.
+
+The original design was primarily performance-oriented. It asked whether ADTCN, DB-BOA, federated learning, blockchain governance, and economic incentives could be integrated into a single consortium fraud-detection framework. The extended study asks a broader systems question: what happens when privacy protection, model aggregation, Byzantine-robust selection, contribution attribution, and economic reward allocation interact inside the same federated system?
+
+This distinction is important because mechanisms that are reasonable in isolation do not necessarily remain compatible when composed. A privacy mechanism may protect a model update while simultaneously distorting the signal used to calculate contribution. A Byzantine-robust aggregation method may reject geometrically abnormal updates while failing against semantically poisoned but geometrically ordinary updates. Similarly, a weight vector that maximises predictive utility is not necessarily a fair measure of economic contribution.
+
+Therefore, the revised methodology distinguishes five quantities that were more tightly coupled in the original implementation:
+
+\begin{enumerate}
+  \item \textbf{Model utility:} how well the resulting fraud detector performs.
+  \item \textbf{Aggregation utility:} how local models should be combined to maximise global predictive performance.
+  \item \textbf{Byzantine robustness:} whether malicious or corrupted model updates can be identified or prevented from dominating aggregation.
+  \item \textbf{Contribution attribution:} how much marginal value each participating institution contributes to the collaborative model.
+  \item \textbf{Reward policy:} how an attributed contribution signal is converted into tokens, reputation, or other incentives.
+\end{enumerate}
+The revised methodology does not assume that any one component is superior merely because it is included in the architecture. Instead, every performance, privacy, security, and incentive claim is treated as an empirical hypothesis and evaluated under multiple dataset structures and pre-specified experimental conditions.
+
+\section{Overall Research Pipeline}\label{sec:4.2}
+The complete research process is organised into the following stages:
+
+\begin{enumerate}
+  \item \textbf{Local data preparation:} Each institution preprocesses its own transaction records and constructs the temporal representation required by the selected model.
+  \item \textbf{Hyperparameter search:} DB-BOA Job 1 searches the predefined detector hyperparameter space. The output is treated as a searched configuration rather than assumed to be globally optimal.
+  \item \textbf{Local model training:} Each institution trains the selected detector using only its local data. The default detector is the plain convolutional network of Section \ref{sec:4.10}; ADTCN and the other architectures are trained in the architecture comparison.
+  \item \textbf{Federated aggregation:} Local model updates are combined using a specified aggregation rule, namely sample-size-weighted FedAvg or Krum selection.
+  \item \textbf{Byzantine robustness evaluation:} Krum is applied only in experimental conditions satisfying its participant-count requirements, and both attacker selection and downstream model utility are recorded.
+  \item \textbf{Contribution attribution:} Marginal institutional contribution is estimated separately from aggregation using exact or approximate Shapley values.
+  \item \textbf{Privacy-placement evaluation:} Privacy perturbation is applied either to the shared model-weight channel or to the published contribution channel, depending on the experimental arm.
+  \item \textbf{Reward and reputation update:} Contribution and operational signals are converted into token or reputation changes according to explicit smart-contract rules.
+  \item \textbf{Blockchain recording and enforcement:} Deterministic records, hashes, metrics, incentive changes, federation summaries, and provenance information are committed to Hyperledger Fabric.
+  \item \textbf{Controlled re-evaluation:} The same mechanisms are evaluated under multiple datasets, partition strategies, temporal window definitions, attack conditions, random seeds, and pre-registered falsification criteria.
+\end{enumerate}
+This pipeline separates system implementation from scientific evaluation. A component may remain part of the implemented architecture even when the experiments do not establish that it is superior to a simpler alternative.
+
+\section{Federated Learning Architecture}\label{sec:4.3}
+
+\subsection{Federated Learning in the Financial Consortium}\label{sec:4.3.1}
+Federated Learning enables multiple financial institutions to collaboratively train a model while retaining raw transaction records inside their own administrative boundaries~\cite{chowdhury2024}. This design is particularly relevant to financial institutions because centralising customer-level transaction histories introduces privacy, regulatory, commercial, and governance concerns~\cite{bicaku2022}.
+
+Let the consortium contain $K$ participating institutions. Institution $i$ owns a private dataset
+
+\begin{equation}\label{eq:local}
+D_i=\{(x_{ij},y_{ij})\}_{j=1}^{n_i},
+\end{equation}
+
+and locally trains model parameters $\theta_i$. Raw records in $D_i$ are not transferred to another institution.
+
+The FedAvg global model~\cite{mcmahan2017} weights each institution by its number of training samples:
+
+\begin{equation}\label{eq:fedavg}
+\theta_{\mathrm{FedAvg}}=\sum_{i=1}^{K}\frac{n_i}{\sum_{j=1}^{K}n_j}\,\theta_i .
+\end{equation}
+
+The original prototype federation consisted of three banks---BankA, BankB, and BankC---and the extended experiments additionally construct synthetic federations of different sizes when required by the security and scalability analyses.
+
+\subsection{Privacy Scope of Federated Learning}\label{sec:4.3.2}
+Keeping raw data local provides an important data-minimisation property, but this thesis does not equate data locality with a formal privacy guarantee. Model parameters can themselves reveal information about training data under sufficiently strong inference attacks.
+
+For this reason, two privacy concepts are separated:
+
+\begin{itemize}
+  \item \textbf{Architectural privacy:} raw institutional records remain local and are not written to the shared ledger.
+  \item \textbf{Formal perturbation-based privacy:} model or contribution information is deliberately perturbed using a differential-privacy mechanism and evaluated under an explicit privacy budget~\cite{dwork2006}.
+\end{itemize}
+This distinction is central to the revised privacy experiment described in Section~\ref{sec:4.13}.
+
+\section{Two-Layer System Architecture}\label{sec:4.4}
+
+Figure~\ref{fig:4.1} shows the two layers. The implemented framework is divided into an Intelligence Layer and a Trust Layer. This boundary is necessary because machine-learning training and metaheuristic optimisation are non-deterministic, whereas Hyperledger Fabric chaincode must execute deterministically. Table~\ref{tab:4.1} lists the components and responsibilities of each layer.
+
+\input{figures/fig_two_layer}
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Two-layer architecture and responsibility boundaries}\label{tab:4.1}
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}YY@{}}
+\toprule \textbf{Layer} & \textbf{Components} & \textbf{Responsibility}\\ \midrule
+Intelligence Layer & Detector models, DB-BOA Jobs 1 and 2 (Job 3 as a disabled fallback), Federation Manager, Krum evaluation, Shapley calculation, privacy experiment & Local model training, optimisation, robust-update analysis, contribution computation, and model aggregation\\ \addlinespace
+Trust Layer & Hyperledger Fabric peers, Raft orderer, CouchDB, Fabric CA, and DBBOAContract & Identity control, tamper-evident and auditable recording, deterministic token rules, audit trail, and consortium state\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Intelligence Layer}\label{sec:4.4.1}
+The Intelligence Layer is implemented primarily in Python and runs outside blockchain chaincode. Its responsibilities include:
+
+\begin{itemize}
+  \item training and evaluating ADTCN and baseline detector architectures;
+  \item executing DB-BOA Jobs 1 and 2, with Job 3 available as a disabled fallback;
+  \item constructing and aggregating model updates;
+  \item executing Krum under valid Byzantine-test conditions;
+  \item computing exact or approximate Shapley contribution values;
+  \item applying the registered privacy perturbation to the selected information channel;
+  \item producing cryptographic hashes and provenance records for later verification.
+\end{itemize}
+The Node.js API layer connects these off-chain processes to Hyperledger Fabric through the Fabric Gateway SDK.
+
+\subsection{Trust Layer}\label{sec:4.4.2}
+The Trust Layer is the Hyperledger Fabric consortium blockchain. Its responsibilities are intentionally narrower:
+
+\begin{itemize}
+  \item authenticate organisations through X.509 identities;
+  \item record fraud verdicts and federation-round metadata;
+  \item record selected leaders and searched hyperparameters;
+  \item store model hashes and performance/provenance information;
+  \item apply deterministic token and reputation rules;
+  \item expose a tamper-evident and auditable transaction history to authorised consortium members.
+\end{itemize}
+The Trust Layer does not train ADTCN, run DB-BOA, calculate Shapley values, or execute Krum.
+
+\subsection{Determinism Constraint}\label{sec:4.4.3}
+Hyperledger Fabric requires endorsing peers to generate identical outputs for identical transaction inputs. DB-BOA and neural-network training use pseudo-random processes and therefore cannot safely execute as state-mutating chaincode operations.
+
+Accordingly, the architecture follows the rule
+\keypoint{Non-deterministic computation off-chain; deterministic recording and enforcement on-chain.}
+
+All state-mutating chaincode functions avoid non-deterministic calls such as \texttt{Math.random()}. Ledger timestamps are derived from \texttt{ctx.stub.getTxTimestamp()}, and token arithmetic is represented deterministically.
+
+This separation is an architectural property of the framework rather than a limitation specific to DB-BOA.
+
+\section{Hyperledger Fabric Consortium Infrastructure}\label{sec:4.5}
+The deployed network contains two Fabric organisations, Org1MSP and Org2MSP, on a single host. Each organisation controls one peer and one Certificate Authority. CouchDB is used as the world-state database, while a Raft ordering service handles transaction ordering. The network uses Fabric's default majority endorsement policy, so with two organisations both must endorse a transaction.
+
+The number of Fabric organisations is separate from the number of banks in the learning experiments. BankA, BankB, and BankC are participants in the off-chain federation of Section~\ref{sec:4.3}. They do not each run a Fabric peer. The chaincode stores the token balance and reputation of each bank as records in the shared world state, and larger simulated federations do not change the deployed network.
+
+It is important to distinguish this from DB-BOA Job 2: DB-BOA does not replace Fabric's Raft consensus protocol. Job 2 performs an application-level preferred-leader selection based on resource and reputation metrics, while Fabric itself continues to order and commit transactions using its standard Raft infrastructure.
+
+The principal functions of the DBBOAContract chaincode are summarised in Table~\ref{tab:4.2}. The operational feasibility of the original latency-dependent incentive threshold is evaluated empirically in the Results chapter rather than assumed in this methodology.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Principal DBBOAContract functions}\label{tab:4.2}
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}Y@{}}
+\toprule \textbf{Function} & \textbf{Purpose}\\ \midrule
+\texttt{updateNodeMetrics} & Records the computation time, communication cost, and memory usage used by the leader-selection procedure.\\
+\texttt{recordLeaderSelection} & Records the preferred leader and its objective value.\\
+\texttt{recordHyperparams} & Records the configuration found by DB-BOA Job 1 and its score.\\
+\texttt{recordFraudResult} & Records institutional verdicts and applies the verdict rule: $+10$ tokens for agreement with the consortium result and $-2$ for a disputed verdict.\\
+\texttt{recordConsensusRound} & Stores the round outcome and latency and applies the consensus rule: $+10$ for a successful leader, $+15$ if latency is below 300~ms, and $-2$ for a failed round.\\
+\texttt{recordFederationRound} & Stores aggregation metadata, model provenance, and the Shapley weights, and awards $\lfloor 20\,w_i\rfloor$ tokens per organisation.\\
+\texttt{updateIncentive} & Applies token changes and stores reputation, bounded to $[0.5,2.0]$.\\
+\texttt{getNodeStatus} & Returns the current balance, reputation, and metrics of a node for audit.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{DB-BOA Mathematical Foundation}\label{sec:4.6}
+
+The Dynamic Butterfly--Billiards Optimisation Algorithm (DB-BOA) follows the hybrid formulation introduced in the base work~\cite{prabanand2025}. It combines the global exploration behaviour of the Dynamic Butterfly Optimisation Algorithm (DBOA) with the local exploitation behaviour of a Billiards Optimisation Algorithm (BOA). Figure~\ref{fig:4.2} outlines the search loop. The population of candidate solutions at iteration $t$ is
+
+\begin{equation}\label{eq:pop}
+Y^{(t)}=\left\{y_1^{(t)},y_2^{(t)},\ldots,y_n^{(t)}\right\}.
+\end{equation}
+
+The adaptive switching rule is represented as
+
+\begin{equation}\label{eq:switch}
+Y^{(t+1)}=
+\begin{cases}
+\mathrm{DBOA}\!\left(Y^{(t)}\right), & \text{if } u<\dfrac{\mathrm{bestfit}^{(t)}}{\mathrm{worstfit}^{(t)}},\\[2ex]
+\mathrm{BOA}\!\left(Y^{(t)}\right), & \text{otherwise,}
+\end{cases}
+\end{equation}
+
+where $u\sim U(0,1)$.
+
+\input{figures/fig_dbboa}
+
+For the billiards-style update, candidate coordinate $e$ is updated according to
+
+\begin{equation}\label{eq:boa}
+y^{\mathrm{new}}_{j,e}=y_{j,e}+s\left(Q_{j,e}-J\,y_{j,e}\right),
+\end{equation}
+
+where $s$ controls movement intensity, $Q_{j,e}$ denotes a better target or ``pocket'', and $J$ controls rebound behaviour.
+
+The DBOA branch applies a local-search adaptive mutation to the current best candidate:
+
+\begin{equation}\label{eq:levy}
+y^{*}_{\mathrm{new}}=y^{*}+\alpha\otimes\mathrm{Levy}(\lambda)\left(y^{*}-y_{\mathrm{random}}\right).
+\end{equation}
+
+The hybrid mechanism remains part of the implemented system. The revised thesis, however, distinguishes implementation of the optimiser from evidence that the optimiser improves predictive performance. The latter is evaluated experimentally.
+
+\section{DB-BOA Job 1: Hyperparameter Search}\label{sec:4.7}
+DB-BOA Job 1 searches the detector configuration space before model training. The search space is
+
+\begin{align}
+\mathrm{HnD}&\in[5,255],\label{eq:hnd}\\
+\mathrm{SeD}&\in[50,250],\label{eq:sed}
+\end{align}
+
+where HnD denotes the number of hidden units (convolutional filters) and SeD denotes the number of training steps per epoch. The base formulation also searched the number of epochs; here the number of epochs is fixed at 30 and is not part of the search. The base work combined accuracy, precision, NPV, MCC, and the reciprocal of the false-positive rate, a form that diverges when the false-positive rate reaches zero. The implementation replaces it with the bounded objective
+
+\begin{equation}\label{eq:obf2}
+\mathrm{Obf2}=2\,\mathrm{MCC}+\mathrm{Specificity}+\mathrm{Precision}+\mathrm{NPV},
+\end{equation}
+
+whose maximum value is 5. This is the single canonical scoring definition retained after the code audit; duplicated historical scoring definitions are not used.
+
+The searched configuration is stored on the ledger as \texttt{HYPERPARAMS}. The revised experimental design adds three safeguards:
+
+\begin{enumerate}
+  \item the searched configuration is compared with a hand-set default rather than assumed to be superior;
+  \item comparisons are repeated over multiple random seeds;
+  \item stochastic candidate evaluation uses shared evaluation draws so candidates are compared on the same stochastic samples.
+\end{enumerate}
+Therefore, the terms searched configuration or DB-BOA-selected configuration are preferred to optimal configuration unless superiority is established independently on held-out data.
+
+\section{DB-BOA Job 2: Resource-Aware Leader Selection}\label{sec:4.8}
+DB-BOA Job 2 selects a preferred operational leader using resource information and reputation.
+
+The base resource objective is
+
+\begin{equation}\label{eq:obf1}
+\mathrm{Obf1}=\argmin\,(\mathrm{CT}+\mathrm{CC}+\mathrm{MS}),
+\end{equation}
+
+where:
+
+\begin{itemize}
+  \item CT is computation time,
+  \item CC is communication cost,
+  \item MS is memory usage.
+\end{itemize}
+For institution $i$, reputation $\rho_i$ modifies the effective objective:
+
+\begin{equation}\label{eq:obf1rep}
+\mathrm{Obf1}^{(i)}=\frac{\mathrm{CT}_i+\mathrm{CC}_i+\mathrm{MS}_i}{\rho_i}.
+\end{equation}
+
+Reputation is bounded in $[0.5,2.0]$ and follows the implemented update rule
+
+\begin{equation}\label{eq:rep}
+\rho_i^{(r+1)}=
+\begin{cases}
+\min\!\left(\rho_i^{(r)}+0.02,\;2.0\right), & \text{if round } r \text{ succeeds},\\[1ex]
+\max\!\left(\rho_i^{(r)}-0.05,\;0.5\right), & \text{if round } r \text{ fails}.
+\end{cases}
+\end{equation}
+
+Job 2 must not be described as a new blockchain consensus mechanism. Hyperledger Fabric continues to use Raft; Job 2 is an optimisation layer acting around the consortium's operational leader-selection process.
+
+\section{DB-BOA Job 3: Aggregation-Weight Search (Disabled Fallback)}\label{sec:4.9}
+The original design included a third DB-BOA task. For a federation containing $K$ local models, Job 3 searches for non-negative aggregation weights $w=[w_1,w_2,\ldots,w_K]$ subject to
+
+\begin{equation}\label{eq:simplex}
+\sum_{i=1}^{K}w_i=1,\qquad w_i\ge 0 .
+\end{equation}
+
+The resulting global model is
+
+\begin{equation}\label{eq:global}
+\theta_{\mathrm{global}}(w)=\sum_{i=1}^{K}w_i\,\theta_i .
+\end{equation}
+
+The search objective is
+
+\begin{equation}\label{eq:wstar}
+w^{*}=\argmax_{w\in\Delta^{K-1}}\mathrm{Obf2}\bigl(\theta_{\mathrm{global}}(w)\bigr),
+\end{equation}
+
+where $\Delta^{K-1}$ is the $(K-1)$-dimensional probability simplex.
+
+Candidate vectors are initialised on the simplex and projected back after update:
+
+\begin{equation}\label{eq:proj}
+w\leftarrow\frac{\max(w,0)}{\lVert\max(w,0)\rVert_1}.
+\end{equation}
+
+Job 3 remains in the code but is disabled by default, and none of the results in this thesis depend on it. In the reported system the global model comes from FedAvg or Krum, and the weights recorded on the ledger and used to split the federation reward pool are Shapley values. Earlier descriptions that attributed the reward split to Job 3 referred to the original design. Weights that maximise validation utility are not automatically a fair measure of contribution.
+
+This motivates the separation introduced in Section~\ref{sec:4.12}.
+
+\section{Adaptive Deep Temporal Context Network}\label{sec:4.10}
+
+ADTCN is the temporal detector concept inherited from the base system~\cite{prabanand2025}. It combines a feature-embedding stage, dilated temporal-context learning, and adaptive attention. Two implementations of the detector are used in this thesis, and Figure~\ref{fig:4.3} shows both:
+
+\begin{itemize}
+  \item \textbf{Plain CNN (default detector).} Two one-dimensional convolutions with kernel size 3, ReLU activation, global max pooling over time, and a linear classifier. The centralised detector, the federated ablation, and the privacy, Byzantine, and Shapley experiments all use this network.
+  \item \textbf{Dilated-attention ADTCN.} A stack of residual, causal, dilated convolutions followed by a temporal-attention context concatenated with a global-max context. This network is evaluated in the architecture comparison of Chapter~\ref{ch:6}.
+\end{itemize}
+
+The following subsections describe the ADTCN formulation and state where the implementation is simpler than the concept.
+
+\input{figures/fig_adtcn}
+
+\subsection{Multi-Modal Joint Embedding}\label{sec:4.10.1}
+For input transaction vector $x_t$, the concept defines
+
+\begin{equation}\label{eq:emb}
+e_t=f_{\mathrm{MJE}}(x_t;\theta_e).
+\end{equation}
+
+The implementation has no separate embedding network; the first convolution acts as the learned projection of the input features. For ULB, the 30 raw variables (28 PCA components, Time, and Amount) are standardised and transactions are ordered by Time. The detector adds three recurrence features, which gives 33 inputs per step, while the architecture comparison uses the 30 raw variables. Dataset-specific adapters map the corresponding features of the other datasets into the same modelling pipeline.
+
+\subsection{Temporal Context Learning}\label{sec:4.10.2}
+Temporal features are processed through dilated temporal convolutions:
+
+\begin{equation}\label{eq:tcl}
+h_t=f_{\mathrm{TCL}}(e_t,h_{t-1};\theta_t).
+\end{equation}
+
+The implementation uses dilation rates $r\in\{1,2,4\}$ with kernel size 3, so the receptive field covers 15 steps and therefore the whole ten-step window.
+
+\subsection{Multiple Time-Scale Temporal Attention}\label{sec:4.10.3}
+Attention weights are calculated as
+
+\begin{equation}\label{eq:att}
+\alpha_t=\operatorname{softmax}(W_a h_t),
+\end{equation}
+
+with context vector
+
+\begin{equation}\label{eq:ctx}
+c=\sum_{t=1}^{T}\alpha_t h_t .
+\end{equation}
+
+The implementation concatenates this context with the global maximum over time before classification. The revised methodology treats the attention mechanism as an empirical component to be tested through an ablation: the same dilated network without attention is evaluated as DTCN. Attention is not assumed to improve performance.
+
+\section{Federated Baselines and Data Heterogeneity}\label{sec:4.11}
+The principal aggregation baseline is the sample-size-weighted FedAvg of Equation~\ref{eq:fedavg}. In the three-bank ULB ablation the banks hold 50\%, 30\%, and 20\% of the training data, so the aggregation weights are 0.5, 0.3, and 0.2. An equal-weight mean is used in two places only: in the Byzantine sweep, where every participant, including the attacker, is given the same influence, and in the coalition models from which Shapley values are computed.
+
+The federated ablation compares four arms, all built on the same detector configuration:
+
+\begin{enumerate}
+  \item \textbf{FedAvg:} size-weighted averaging only.
+  \item \textbf{FedAvg + Krum:} the global model is the local model selected by Krum.
+  \item \textbf{FedAvg + DP:} Gaussian noise at $\varepsilon=1$ is added to the shared weights before averaging.
+  \item \textbf{DB-BOA-ADTCN (full system):} Krum selection and differential privacy at $\varepsilon=1$ together, with Shapley values setting the reward weights.
+\end{enumerate}
+
+The fourth arm therefore contains Krum and weight noise as well as the DB-BOA configuration. Shapley weights affect the token split but not the model, so any loss of accuracy in this arm relative to FedAvg comes from the noise and the selection rule and cannot be read as an effect of DB-BOA alone.
+
+FedProx~\cite{li2020fedprox} is a related method that adds a proximal term to the local loss to limit client drift under heterogeneous data. It was not implemented in this work, and no reported result uses it.
+
+The extended experiments avoid treating every difference between two federation conditions as a pure ``partition effect''. In entity-disjoint conditions, changing which customers belong to a bank can also change the temporal windows seen during local training. Such conditions are therefore described as joint partition-and-window treatments whenever both properties change simultaneously.
+
+\section{Separating Aggregation, Attribution, and Reward}\label{sec:4.12}
+A central methodological revision is the explicit separation of three quantities that were directly coupled in the original prototype.
+
+\textbf{Aggregation weight.} An aggregation weight answers:
+\keypoint{How should local parameter vectors be combined to maximise the utility of the global model?}
+FedAvg and Krum address this question in the reported experiments. DB-BOA Job 3 was designed for it but is disabled.
+
+\textbf{Contribution attribution.} A contribution value answers:
+\keypoint{How much marginal utility did a participant add to the federation?}
+This thesis evaluates this question using Shapley attribution.
+
+\textbf{Reward allocation.} A reward policy answers:
+\keypoint{How should economic rewards be allocated after contribution has been estimated?}
+This is a governance choice enforced by chaincode.
+
+Accordingly,
+
+\begin{equation}\label{eq:sep}
+\text{aggregation utility}\;\neq\;\text{contribution attribution}\;\neq\;\text{reward policy}.
+\end{equation}
+
+This distinction is essential to the revised thesis because a parameter vector that maximises global validation performance does not automatically constitute a fair economic valuation of participating institutions.
+
+\section{Differential-Privacy Placement Experiment}\label{sec:4.13}
+
+Differential privacy is introduced as a formal perturbation mechanism following the established privacy framework of Dwork et al. \cite{dwork2006}.
+
+The experiment compares two locations at which privacy noise may enter the federated incentive system. They are alternatives, not successive steps, as Figure~\ref{fig:4.4} shows. Both use the Gaussian mechanism.
+
+\input{figures/fig_dp}
+
+\subsection{Weight-Channel Perturbation}\label{sec:4.13.1}
+Under the weight-channel condition, a locally shared parameter vector is perturbed before downstream aggregation or attribution:
+
+\begin{equation}\label{eq:dpw}
+\tilde{\theta}_i=\theta_i+z_i,\qquad z_i\sim\mathcal{N}\!\left(0,\sigma^{2}I\right).
+\end{equation}
+
+This protects the released model information but may alter the global model and any contribution calculation derived from those weights.
+
+In the federated ablation, each parameter tensor is clipped to an $L_2$ norm of $C=1$ and the noise scale is set by the standard Gaussian-mechanism calibration~\cite{dworkroth2014},
+\begin{equation}\label{eq:sigma}
+\sigma=\frac{C\sqrt{2\ln(1.25/\delta)}}{\varepsilon},
+\end{equation}
+which gives $\sigma\approx4.84$ for $\varepsilon=1$ and $\delta=10^{-5}$. In the privacy sweeps the clipping bound is set to the norm of the released quantity itself, $C=\lVert w\rVert_2$ for each weight tensor $w$ and $C=\lVert\phi\rVert_2$ for the contribution vector, so that both channels are compared at the same relative sensitivity. Because this bound is computed from the released values, $\varepsilon$ in the sweeps should be read as a calibrated noise level rather than as a formal guarantee. The stated $\varepsilon$ applies to each released tensor or vector in one round. Repeated releases compose, and no tighter end-to-end privacy guarantee over all rounds is claimed.
+
+\subsection{Published-Contribution Perturbation}\label{sec:4.13.2}
+Under the contribution-channel condition, contribution is first computed using the unperturbed modelling pipeline and privacy noise is applied to the value that is published externally:
+
+\begin{equation}\label{eq:dpphi}
+\tilde{\phi}_i=\phi_i+\eta_i,\qquad \eta_i\sim\mathcal{N}\!\left(0,\sigma^{2}\right),
+\end{equation}
+
+where $\phi_i$ denotes the baseline contribution value and $\sigma$ follows Equation~\ref{eq:sigma} with $C=\lVert\phi\rVert_2$. Negative noisy values are set to zero and the result is normalised before it is used as a reward share.
+
+The objective is not to claim that one privacy location is universally superior. The experiment measures how strongly each channel alters:
+
+\begin{enumerate}
+  \item predictive utility,
+  \item contribution ranking,
+  \item reward ordering,
+  \item reward magnitude.
+\end{enumerate}
+For the federated-ablation comparison, the registered DP condition uses $\varepsilon=1$ and $\delta=10^{-5}$. The privacy-versus-reward experiment additionally evaluates a pre-specified grid of privacy settings.
+
+The earlier ``privacy improvement factor'' is not used as the primary result because a threshold-derived ratio changes when the search grid is extended. The revised methodology instead reports the rank behaviour at explicit privacy levels and direct inversion frequencies.
+
+\subsection{Reward-Rank Inversion}\label{sec:4.13.3}
+Let $\phi=[\phi_1,\ldots,\phi_K]$ denote the unperturbed contribution ordering and $\tilde{\phi}^{(b)}$ the perturbed ordering in repeated draw $b$.
+
+A ranking inversion indicator is defined as
+
+\begin{equation}\label{eq:inv}
+I^{(b)}=\mathbb{I}\!\left[\rank\bigl(\tilde{\phi}^{(b)}\bigr)\neq\rank(\phi)\right].
+\end{equation}
+
+The empirical inversion rate is
+
+\begin{equation}\label{eq:rinv}
+R_{\mathrm{inv}}=\frac{1}{B}\sum_{b=1}^{B}I^{(b)}.
+\end{equation}
+
+This provides a direct measure of whether privacy perturbation changes who appears to contribute most.
+
+\section{Byzantine Robustness with Krum}\label{sec:4.14}
+
+Krum is introduced as a Byzantine-robust update-selection rule~\cite{blanchard2017}. It is evaluated separately from the incentive mechanism. Figure~\ref{fig:4.5} shows the selection steps.
+
+\input{figures/fig_krum}
+
+For local model updates $\Delta\theta_i$ and $\Delta\theta_j$, define pairwise squared distance
+
+\begin{equation}\label{eq:dij}
+d_{ij}=\left\lVert\Delta\theta_i-\Delta\theta_j\right\rVert_2^{2}.
+\end{equation}
+
+For each participant $i$, Krum computes a score using the set $\mathcal{N}_i$ of its $n-f-2$ nearest neighbouring updates:
+
+\begin{equation}\label{eq:si}
+s_i=\sum_{j\in\mathcal{N}_i}d_{ij},
+\end{equation}
+
+and selects
+
+\begin{equation}\label{eq:istar}
+i^{*}=\argmin_{i}\,s_i .
+\end{equation}
+
+The experimental design respects the participant requirement
+
+\begin{equation}\label{eq:n2f3}
+n\ge 2f+3,
+\end{equation}
+
+where $n$ is the number of participants and $f$ is the assumed number of Byzantine participants.
+
+The attack sweep uses federation sizes for which the condition is satisfied and evaluates four attack families:
+
+\begin{itemize}
+  \item sign-flip attack,
+  \item scaled-update attack,
+  \item Gaussian perturbation attack,
+  \item label-flip attack.
+\end{itemize}
+Two outcomes are recorded separately:
+
+\begin{enumerate}
+  \item whether Krum selects or rejects the malicious update;
+  \item the predictive utility of the resulting global model.
+\end{enumerate}
+This separation prevents a robust-selection claim from being inferred merely from an accuracy difference.
+
+\section{Shapley Contribution Attribution}\label{sec:4.15}
+
+The Shapley value provides a cooperative-game-theoretic definition of marginal contribution~\cite{shapley1953}. Figure~\ref{fig:4.6} shows how it is used here.
+
+\input{figures/fig_shapley}
+
+Let $N=\{1,2,\ldots,K\}$ be the participating institutions and $v(S)$ the validation utility obtained from coalition $S\subseteq N$.
+
+The exact Shapley value for institution $i$ is
+
+\begin{equation}\label{eq:shap}
+\phi_i=\sum_{S\subseteq N\setminus\{i\}}\frac{|S|!\,(K-|S|-1)!}{K!}\,\bigl[v(S\cup\{i\})-v(S)\bigr].
+\end{equation}
+
+This formulation explicitly measures marginal contribution instead of assuming that dataset size, local accuracy, or aggregation weight is equivalent to economic value. Exact evaluation scales exponentially. For $K$ participants, up to $2^{K}-1$ non-empty coalitions exist. For example, $K=12$ requires 4,095 non-empty coalition evaluations.
+
+A Monte-Carlo approximation is therefore evaluated by sampling permutations and averaging marginal contributions. Approximation quality is assessed against the exact result wherever exact computation is feasible.
+
+The revised methodology does not assume that approximation quality decreases monotonically beyond a particular consortium size. Fidelity is measured directly at every tested $K$.
+
+\section{Incentive and Reputation Mechanism}\label{sec:4.16}
+The implemented smart contract maintains token balances and reputation states. The historical rules are retained because they are part of the deployed prototype, but their effectiveness is treated as an empirical question. Table~\ref{tab:4.3} lists the implemented signals and how each one is interpreted in this thesis.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Implemented incentive signals and revised interpretation}\label{tab:4.3}
+\begin{tabularx}{\linewidth}{@{}L{4.2cm}L{3.9cm}Y@{}}
+\toprule \textbf{Event} & \textbf{Implemented action} & \textbf{Revised interpretation}\\ \midrule
+Verdict agrees with majority & $+10$ tokens & Agreement incentive; not proof that the local model is globally superior.\\
+Verdict disputed & $-2$ tokens & Indicates disagreement; does not by itself establish malicious intent.\\
+Successful leader round & $+10$ tokens & Operational governance incentive.\\
+Latency below the 300~ms threshold & $+15$ tokens & Retained for audit; feasibility must be established from measured Fabric latency.\\
+Federation participation & $\lfloor 20\,w_i\rfloor$ tokens from Shapley weights & Reward policy is evaluated separately from aggregation utility.\\
+Reputation change & $+0.02$ or $-0.05$, bounded to $[0.5,2.0]$ & Conditional defence mechanism whose behaviour must be tested under attack.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The implementation distributes a federation pool in proportion to the normalised Shapley weights:
+
+\begin{equation}\label{eq:Ti}
+T_i=\Tpool\,w_i,\qquad w_i=\frac{\max(\phi_i,0)}{\sum_{j=1}^{K}\max(\phi_j,0)},
+\end{equation}
+
+with $\Tpool=20$ tokens per round, rounded down on the ledger. The original design used the Job 3 aggregation weights in place of $w_i$; the change to Shapley weights avoids the assumption that performance-optimal aggregation weights are automatically fair economic shares.
+
+\section{Evaluation Metrics}\label{sec:4.17}
+Because fraud and laundering labels are highly imbalanced, overall accuracy is not used as the primary performance statistic.
+
+Let TP, TN, FP, and FN denote the standard confusion-matrix counts. The metrics are defined as follows.
+
+\begin{align}
+\mathrm{Accuracy}&=\frac{TP+TN}{TP+TN+FP+FN}, & \mathrm{Precision}&=\frac{TP}{TP+FP},\label{eq:accprec}\\[1ex]
+\mathrm{Recall}&=\frac{TP}{TP+FN}, & \mathrm{Specificity}&=\frac{TN}{TN+FP},\label{eq:recspec}\\[1ex]
+\mathrm{FPR}&=\frac{FP}{FP+TN}, & \mathrm{NPV}&=\frac{TN}{TN+FN}.\label{eq:fprnpv}
+\end{align}
+Balanced accuracy and the Matthews Correlation Coefficient are
+
+\begin{equation}\label{eq:ba}
+\mathrm{BA}=\frac{\mathrm{Recall}+\mathrm{Specificity}}{2},
+\end{equation}
+
+\begin{equation}\label{eq:mcc}
+\mathrm{MCC}=\frac{TP\cdot TN-FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}.
+\end{equation}
+
+MCC is the principal detector metric because it incorporates all four confusion-matrix cells and remains informative under severe class imbalance. It is reported as zero when a model predicts only one class.
+
+Accuracy remains in the tables for interpretability but is never interpreted independently of class-balanced measures.
+
+\section{Experimental Governance and Reproducibility}\label{sec:4.18}
+The extension introduces explicit rules intended to prevent post-hoc reinterpretation and hidden environment dependence.
+
+\subsection{Pre-registration}\label{sec:4.18.1}
+For major extension experiments, the expected outcome, alternative outcome, falsification condition, and testability constraints are written before model execution. A failed pre-registered prediction remains a failed prediction. It is not relabelled as ``untestable'' after observing an unfavourable result unless the untestability criterion itself was specified before the run.
+
+\subsection{Dataset Retention}\label{sec:4.18.2}
+A dataset is not removed because it contradicts a preferred result. ULB is retained even when later datasets disagree with it, because dataset dependence can only be demonstrated by preserving both sides of the comparison.
+
+\subsection{Numerical Reproducibility}\label{sec:4.18.3}
+Every detector comparison records, where applicable, the random seed, the numerical-library versions, the CPU thread count, the execution environment, the code hash, and the dataset and partition identifier. This is necessary because the audit showed that thread count and numerical-library state can change floating-point training trajectories even when the nominal random seed is unchanged.
+
+\subsection{Shared Draws for Stochastic Search}\label{sec:4.18.4}
+When candidate configurations are evaluated under stochastic sampling, all candidates in a comparison face the same evaluation draws. This converts candidate ranking into a paired comparison and prevents the search from ranking configurations primarily because one happened to receive an easier random sample.
+
+\subsection{Testability Floor}\label{sec:4.18.5}
+For downstream claims that depend on a functional base model, the extension uses the pre-specified MCC floor $\mathrm{MCC}_{\min}=0.05$ in the relevant registered analyses.
+
+A condition below the floor is still reported. However, it cannot be counted as positive evidence for a security or contribution claim that requires a meaningful predictive model underneath it.
+
+\section{Summary}\label{sec:4.19}
+The revised methodology preserves the implemented FL-ADTCN architecture while changing how its components are interpreted scientifically. DB-BOA remains an implemented optimisation mechanism, but its search performance is benchmarked rather than assumed. ADTCN remains the temporal model under study, but architecture superiority is tested rather than presupposed. Krum is treated as a distinct Byzantine-update selector, Shapley values as a distinct contribution-attribution mechanism, and privacy perturbation as a mechanism whose location can affect both utility and economic incentives.
+
+Most importantly, aggregation, privacy, security, attribution, and reward are no longer treated as independent modules. Their interaction is itself the central object of the revised experimental investigation.
