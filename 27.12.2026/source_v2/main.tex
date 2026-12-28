@@ -1,0 +1,127 @@
+% FL-ADTCN thesis, January 2027.
+% Build:  python scripts/make_results.py   (regenerates figures/tables from db_boa_framework/results)
+%         pdflatex main && biber main && pdflatex main && pdflatex main
+\documentclass[12pt,oneside,openany]{report}
+\usepackage[a4paper,width=150mm,top=25mm,bottom=25mm]{geometry}
+\setlength{\emergencystretch}{2em}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage{amsmath,amssymb,bm}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usepackage{array,booktabs,tabularx,longtable,multirow,makecell}
+\usepackage{caption,subcaption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\captionsetup[table]{position=top}
+\usepackage[raggedright]{titlesec}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt,leftmargin=*}
+\usepackage[nottoc]{tocbibind}
+\usepackage{xurl}
+\usepackage[hidelinks,pdftitle={FL-ADTCN: A DB-BOA Optimised Federated Adaptive Deep Temporal Context Network on Hyperledger Fabric for Incentivised Consortium Blockchain Financial Fraud Detection}]{hyperref}
+\urlstyle{same}
+\setlength{\parindent}{0em}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\pagestyle{plain}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{bibliography/references.bib}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+
+% ---------- shared look ----------
+\definecolor{cBlue}{HTML}{257DE0}
+\definecolor{cOrange}{HTML}{F47230}
+\definecolor{cAqua}{HTML}{00B894}
+\definecolor{cInk}{HTML}{191919}
+\definecolor{cMute}{HTML}{666666}
+\definecolor{cGrid}{HTML}{E3E3E3}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\tabfont}{\small\renewcommand{\arraystretch}{1.18}}
+\newcommand{\keypoint}[1]{\begin{quote}\itshape #1\end{quote}}
+\newcommand{\Tpool}{T_{\mathrm{pool}}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\rank}{rank}
+\tikzset{
+  box/.style={draw=cInk!70,rounded corners=2pt,fill=white,align=center,inner sep=5pt,font=\footnotesize,line width=.6pt,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  bluebox/.style={box,fill=cBlue!9,draw=cBlue!80!black},
+  orangebox/.style={box,fill=cOrange!10,draw=cOrange!85!black},
+  aquabox/.style={box,fill=cAqua!10,draw=cAqua!75!black},
+  greybox/.style={box,fill=black!4,draw=cMute},
+  offbox/.style={box,dashed,draw=cMute,fill=white},
+  group/.style={draw=cMute,rounded corners=4pt,inner sep=7pt,line width=.6pt},
+  grouplabel/.style={font=\footnotesize\bfseries,text=cInk},
+  flow/.style={-{Stealth[length=2.2mm]},line width=.7pt,draw=cInk!80},
+  dflow/.style={flow,dashed},
+  edgelabel/.style={font=\scriptsize,text=cInk,fill=white,inner sep=1.5pt},
+}
+\pgfplotsset{
+  thesis/.style={
+    width=\linewidth,
+    axis line style={cMute,line width=.5pt},
+    tick style={cMute,line width=.4pt},
+    major grid style={cGrid,line width=.4pt},
+    tick align=outside, tick pos=left,
+    label style={font=\footnotesize,text=cInk},
+    tick label style={font=\footnotesize,text=cInk},
+    legend style={font=\footnotesize,draw=none,fill=none,legend cell align=left},
+    axis on top=false,
+  },
+  hbars/.style={thesis,xbar,axis y line*=left,axis x line*=bottom,xmajorgrids,y dir=reverse,
+    ytick=data,enlarge y limits=0.07},
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\input{core/titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\phantomsection\addcontentsline{toc}{chapter}{Declaration}
+\input{core/declaration}
+\phantomsection\addcontentsline{toc}{chapter}{Approval}
+\input{core/approval}
+\phantomsection\addcontentsline{toc}{chapter}{Abstract}
+\input{core/abstract}
+\phantomsection\addcontentsline{toc}{chapter}{Acknowledgement}
+\input{core/acknowledgement}
+\renewcommand{\contentsname}{Table of Contents}
+{\setlength{\parskip}{0pt}
+\tableofcontents
+\listoffigures
+\listoftables}
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/chapter_1}
+\input{chapters/chapter_2}
+\input{chapters/chapter_3}
+\input{chapters/chapter_4}
+\input{chapters/chapter_5}
+\input{chapters/chapter_6}
+\input{chapters/chapter_7}
+\input{chapters/chapter_8}
+\input{chapters/chapter_9}
+\printbibliography[heading=bibintoc,title={Bibliography}]
+\end{document}

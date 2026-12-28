@@ -1,0 +1,28 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[greybox,text width=6.6cm] (i) at (0,0) {Initialise candidate population};
+\node[bluebox,text width=6.6cm] (e) at (0,-1.35) {Evaluate task-specific fitness};
+\node[bluebox,text width=6.6cm] (s) at (0,-2.7) {Fitness-dependent stochastic switch};
+\node[aquabox,text width=5.3cm] (bf) at (-3.6,-4.5) {\textbf{Butterfly mutation (DBOA)}\\adaptive scale and Gaussian mutation};
+\node[orangebox,text width=5.3cm] (bl) at (3.6,-4.5) {\textbf{Billiards movement (BOA)}\\target pocket and bounce};
+\node[bluebox,text width=6.6cm] (b) at (0,-6.3) {Boundary handling and candidate evaluation};
+\node[box,diamond,aspect=2.6,inner sep=1pt] (d) at (0,-8) {Budget exhausted?};
+\node[greybox,text width=6.6cm] (r) at (0,-9.8) {Return selected candidate};
+\node[bluebox,text width=4cm] (j1) at (-4.8,-11.55) {\textbf{Job 1}\\detector configuration};
+\node[bluebox,text width=4cm] (j2) at (0,-11.55) {\textbf{Job 2}\\application-level leader};
+\node[offbox,text width=4cm] (j3) at (4.8,-11.55) {\textbf{Job 3 (disabled)}\\aggregation weights};
+\draw[flow] (i)--(e); \draw[flow] (e)--(s);
+\draw[flow] (s.south) -- ++(0,-3mm) -| (bf.north);
+\draw[flow] (s.south) -- ++(0,-3mm) -| (bl.north);
+\draw[flow] (bf.south) |- ([yshift=3mm]b.north) -- (b.north);
+\draw[flow] (bl.south) |- ([yshift=3mm]b.north) -- (b.north);
+\draw[flow] (b)--(d);
+\draw[flow] (d)-- node[edgelabel,right,fill=none] {yes} (r);
+\draw[flow] (d.east) -- node[edgelabel,above,fill=none,pos=.12] {no} (7.1,-8) |- (e.east);
+\draw[flow] (r.south) -- ++(0,-3mm) -| (j1.north);
+\draw[flow] (r)--(j2);
+\draw[dflow] (r.south) -- ++(0,-3mm) -| (j3.north);
+\end{tikzpicture}
+\caption{DB-BOA hybrid search and its three separate optimisation tasks}\label{fig:4.2}
+\end{figure}

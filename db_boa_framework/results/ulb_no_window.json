@@ -1,0 +1,89 @@
+{
+  "purpose": "no-window (seq_len = 1) CNN baseline for ULB",
+  "split_note": "first 80 % by Time -> train, last 20 % -> test; time-ordered global windows (ULB has no customer IDs)",
+  "protocol": {
+    "seq_len": 10,
+    "epochs": 10,
+    "n_filters": 32,
+    "seeds": [
+      42,
+      7,
+      123
+    ],
+    "batch_size": 2048,
+    "quick": false,
+    "n_features": 30,
+    "n_train": 227845,
+    "n_test": 56962,
+    "train_fraud": 417,
+    "test_fraud": 75
+  },
+  "environment": {
+    "python": "3.13.17",
+    "torch": "2.12.0+cpu",
+    "numpy": "2.3.2",
+    "threads": 2,
+    "platform": "Windows-11-10.0.22631-SP0"
+  },
+  "reference_per_transaction_no_window": {
+    "MCC": 0.3520724041700405,
+    "MCC_std": 0.05621866710045401,
+    "Precision": 14.724748262950909,
+    "Precision_std": 4.238404562406265,
+    "Sensitivity": 86.22222222210725,
+    "Sensitivity_std": 2.775554665951136,
+    "Accuracy": 99.27144412064165,
+    "Accuracy_std": 0.2784591275467492,
+    "Specificity": 99.28864825589893,
+    "Specificity_std": 0.27797899256186787,
+    "FPR": 0.7113517441008771,
+    "FPR_std": 0.2779789925618666,
+    "TP": 64.66666666666667,
+    "FP": 404.6666666666667,
+    "FN": 10.333333333333334,
+    "TN": 56482.333333333336,
+    "train_seconds": 37.22153639793396,
+    "n_params": 9250,
+    "seeds": 3,
+    "MCC_runs": [
+      0.37776911912830785,
+      0.28759752578530207,
+      0.39085056759651143
+    ]
+  },
+  "cnn_global_window_repeat": {
+    "MCC": 0.4945866689456273,
+    "MCC_std": 0.02020472281830178,
+    "Precision": 30.09692372522741,
+    "Precision_std": 2.9913165548229452,
+    "Sensitivity": 81.77777777766873,
+    "Sensitivity_std": 1.5396007178369453,
+    "Accuracy": 99.72320728438824,
+    "Accuracy_std": 0.0372133775630137,
+    "Specificity": 99.74686659517975,
+    "Specificity_std": 0.03914964306664504,
+    "FPR": 0.25313340482008145,
+    "FPR_std": 0.03914964306664096,
+    "TP": 61.333333333333336,
+    "FP": 144.0,
+    "FN": 13.666666666666666,
+    "TN": 56743.0,
+    "train_seconds": 135.28318293889365,
+    "n_params": 9250,
+    "seeds": 3,
+    "MCC_runs": [
+      0.5155121152702732,
+      0.4751894566400921,
+      0.4930584349265167
+    ]
+  },
+  "stored_cnn_global_window": {
+    "MCC": 0.4973990972761897,
+    "MCC_std": 0.009921615905487442,
+    "MCC_runs": [
+      0.5070890010059078,
+      0.4872609623937487,
+      0.4978473284289125
+    ]
+  }
+}

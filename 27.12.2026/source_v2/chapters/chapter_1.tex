@@ -1,0 +1,63 @@
+\chapter{Introduction}\label{ch:1}
+
+\section{Background}\label{sec:1.1}
+The rapid growth of digital financial services has created an increasingly complex environment for financial fraud, with some risks potentially extending across institutional boundaries. In the broader context of occupational fraud, the Association of Certified Fraud Examiners (ACFE) estimates that organisations worldwide lose more than \$4.7 trillion annually to occupational fraud~\cite{acfe2022}.
+
+The fundamental problem is architectural. Each bank trains its fraud detection model on its own transaction data. Fraud patterns observed by one financial institution may also be relevant to others, but privacy, regulatory, and competitive constraints prevent those institutions from simply pooling raw customer transaction data. Three distinct barriers have historically prevented banks from building collaborative fraud detection systems. The first is privacy: raw transaction data may contain sensitive or personally identifiable information, making direct sharing across institutional boundaries difficult because of privacy and regulatory requirements. The second is trust: in a competitive market, no institution is willing to grant a competitor administrative control over a shared detection system, as that competitor could manipulate outcomes, selectively apply rewards, or gain proprietary intelligence from the arrangement. The third is incentive alignment: institutions may have limited motivation to invest resources in improving a collaborative model if the resulting benefits are shared without considering their individual contributions. As a result, free-riding may become a concern in a collaborative federated system when participants benefit from the improved global model without making a proportionate contribution to it.
+
+Federated learning offers a practical architecture for this problem: each institution trains locally and shares model parameters rather than raw records~\cite{mcmahan2017}. That architecture removes one data-sharing barrier but introduces others. A consortium must still decide which updates to trust, how to combine them, how to quantify contribution, how to reward participants, and how to maintain a neutral audit trail.
+
+This thesis combines those concerns in one system. Three banks train local fraud detectors. DB-BOA searches the detector's hyperparameters and selects a leader from resource metrics and reputation. Krum selects the global model, and exact Shapley values set the contribution weights and the token split. Hyperledger Fabric records system decisions and enforces the token rules. The system therefore joins an intelligence layer, consisting of non-deterministic model training and optimisation, to a trust layer consisting of deterministic chaincode, balances, reputation, and ledger state.
+
+This integration creates interactions that are easy to miss when each mechanism is studied separately. Differential privacy applied to model weights can protect a shared update while simultaneously destroying the signal needed to determine who contributed most. A robust aggregator can reject obvious magnitude attacks but accept a semantically poisoned model. A reputation mechanism can reward an attacker if its contribution score remains close to an equal share. These are not implementation details; they are system-level failure modes created by composition.
+
+\section{Rationale of the Study}\label{sec:1.2}
+Prabanand and Thanabal~\cite{prabanand2025} introduced DB-BOA-ADTCN on a simulated Private Ethereum Consortium Blockchain and used DB-BOA for model hyperparameter optimisation and leader selection. This thesis extends that foundation to federated learning on a real Hyperledger Fabric network, and asks how the combined system behaves on more than one kind of financial data. DB-BOA keeps the same two roles. Aggregation and reward weights come from Shapley values; a DB-BOA search over aggregation weights is also implemented, but only as a fallback that is switched off.
+
+The widely used ULB credit-card dataset contains 284,807 transactions and only 492 fraud cases, but no customer identity~\cite{ulb2018}. The ADTCN reads windows of consecutive rows. Without a customer identifier, a 10-row window can contain transactions from ten unrelated individuals, so a temporal reading of that window is not guaranteed to describe the behaviour of a single customer. The evaluation therefore adds datasets with customer, terminal, account and native bank structure, and keeps ULB as the control that has none of them.
+
+\section{Problem Statement}\label{sec:1.3}
+The research problem is: how can a consortium federate fraud-detection models without sharing raw data while preserving model utility, Byzantine robustness, fair contribution attribution, incentive correctness, and auditable execution, and under what data conditions do those mechanisms stop working as intended?
+
+This formulation deliberately separates three questions that are easily merged: (i) which global model is most useful, (ii) which participant contributed how much, and (iii) how economic reward should be allocated. Optimisation weights, contribution values, and reward weights can be related, but they are not the same quantity, and this thesis measures them separately.
+
+\section{Research Objectives}\label{sec:1.4}
+The specific objectives of this study are:
+
+\begin{enumerate}
+  \item Deploy and evaluate a two-organisation Hyperledger Fabric network that records model, leader, reputation and incentive state without placing non-deterministic machine-learning computation inside chaincode.
+  \item Implement DB-BOA for hyperparameter search and leader selection, compare it with a hand-set default and with four related optimisers, and test rather than assume that the search improves predictive performance.
+  \item Implement the temporal fraud detector as a plain convolutional network and as the dilated-attention ADTCN, and compare both with alternative architectures and with tree models across different window constructions and datasets.
+  \item Evaluate federated learning across five structurally different financial datasets and distinguish dataset effects, entity-partition effects and temporal-window effects through controls.
+  \item Measure the privacy-utility and privacy-incentive consequences of perturbing shared model weights versus perturbing published contribution information.
+  \item Evaluate Krum and the token/reputation layer under adversarial conditions, including conditions in which the mechanisms fail or cannot validly be tested.
+  \item Measure contribution-attribution scalability and real Hyperledger Fabric performance, and use the measurements to judge whether the incentive rules are workable.
+\end{enumerate}
+
+\section{Novel Contributions}\label{sec:1.5}
+Rather than presenting DB-BOA or ADTCN as universally superior, the study focuses on the implementation of the complete system, the interaction between its mechanisms, and the conditions under which those mechanisms succeed or fail. The main contributions are as follows:
+
+\begin{enumerate}
+  \item \textbf{Integrated FL-ADTCN System:} The study implements federated fraud detection, DB-BOA optimisation, and incentive mechanisms around a real two-organisation Hyperledger Fabric network. Non-deterministic machine-learning and optimisation processes are performed off-chain, while deterministic records, token balances, reputation, and audit functions are maintained through the blockchain.
+  \item \textbf{Privacy-Incentive Interaction:} The study identifies and evaluates an important interaction between differential privacy and contribution-based incentives. Perturbing shared model weights can affect both predictive performance and the reliability of participant contribution rankings. The results further show that protecting the published contribution channel generally preserves reward ordering better, although this effect is not universal across all datasets. The study extends earlier Shapley-on-blockchain reward systems such as FedCoin~\cite{fedcoin2020} and does not claim priority over them.
+  \item \textbf{Security and Incentive Boundary Conditions:} The multi-dataset evaluation identifies concrete counterexamples in which Krum selects a bank trained on inverted labels and in which the reputation rule never isolates a dishonest bank. It also explains the second failure: contribution scores count from zero and not from chance level, so a bank that adds nothing keeps nearly an equal share wherever the honest models are weak. Geometric typicality and contribution scores should therefore not be treated as certificates of participant honesty.
+  \item \textbf{Reproducible and Falsifiable Evaluation:} The study uses pre-registration, experimental controls, multi-seed testing, environment pinning, dataset reconnaissance, explicit testability floors, and predefined falsification criteria. A defence is not counted as successful when the underlying experimental condition cannot validly demonstrate failure.
+  \item \textbf{Measured Role of DB-BOA:} DB-BOA is implemented for hyperparameter search and application-level leader selection. It is compared with a hand-set default over several random seeds and with four related optimisers at the same population size and number of iterations. The study reports what the search achieves and does not claim that it is reliably better than an appropriate baseline setting.
+\end{enumerate}
+
+\section{Thesis Organisation}\label{sec:1.6}
+The remainder of this thesis is organised into eight chapters. Chapter~\ref{ch:2} reviews the literature related to federated learning, financial fraud detection, temporal deep-learning models, blockchain-based collaborative systems, differential privacy, Byzantine robustness, contribution attribution, and optimisation. It also identifies the research gap addressed by the FL-ADTCN framework.
+
+Chapter~\ref{ch:3} presents the final system and experimental requirements together with the broader societal, environmental, ethical, standards, and project-management considerations of the study. It also introduces the FL-ADTCN architecture and identifies the technical, methodological, dataset, software, and resource requirements that guide the subsequent methodology and evaluation.
+
+Chapter~\ref{ch:4} describes the research methodology and experimental protocol. It covers model training, federated learning, DB-BOA evaluation, differential privacy, Krum-based robustness testing, Shapley contribution attribution, incentive evaluation, reproducibility controls, and the criteria used to determine whether an experimental condition is valid or testable.
+
+Chapter~\ref{ch:5} presents the datasets and experimental design. It describes ULB, BankSim, PaySim, IBM AMLSim, and the Fraud Detection Handbook, together with their entity structures, temporal characteristics, federation constructions, dataset-specific controls, and experimental limitations.
+
+Chapter~\ref{ch:6} presents the experimental results, including model and window comparisons, federated-learning performance, DB-BOA evaluation, privacy experiments, Byzantine robustness, contribution attribution, incentive behaviour, and Hyperledger Fabric measurements.
+
+Chapter~\ref{ch:7} discusses the findings across the different datasets and experimental conditions. Particular attention is given to the interaction between privacy and incentives, the boundary conditions of Krum and reputation mechanisms, the role of ADTCN and DB-BOA, and the limitations revealed by counterexamples and untestable conditions.
+
+Chapter~\ref{ch:8} presents the limitations of the current study and identifies directions for future work, including broader adversarial evaluation, improved reputation policies, budget-matched optimisation comparisons, nested validation, contribution-attribution scalability, recalibration of Fabric incentive rules, and requirements for production deployment.
+
+Chapter~\ref{ch:9} concludes the thesis by summarising the findings and contributions. It emphasises the interaction among privacy, robustness, contribution attribution, incentives, and dataset structure, while identifying the conditions under which the evaluated mechanisms remain effective, become unreliable, or cannot be meaningfully tested.

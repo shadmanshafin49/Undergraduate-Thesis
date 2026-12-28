@@ -1,0 +1,618 @@
+{
+  "task": "Krum against poisoned updates, rescored on the full test set",
+  "dataset": "ulb",
+  "dataset_label": "ULB Credit Card (284,807 tx, 0.17 % fraud, no customer IDs)",
+  "partition": "stratified",
+  "raw_features": 33,
+  "environment": {
+    "torch": "2.12.0+cpu",
+    "torch_threads": 4,
+    "numpy": "2.3.2",
+    "python": "3.13.17",
+    "platform": "Windows-11-10.0.22631-SP0"
+  },
+  "tag": "fulleval",
+  "evaluation": {
+    "shapley_rule": "all validation frauds (max 1000) + 4000 random legitimate rows, seed 0; windows built on the full validation stream",
+    "shapley_rows": 4049,
+    "shapley_fraud": 49,
+    "original_shapley_rows": 500,
+    "original_shapley_fraud": 0,
+    "test_rows": 56962,
+    "test_fraud": 98,
+    "original_test_rows": 5000,
+    "original_test_fraud": 4
+  },
+  "metric": "balanced accuracy (Sens+Spec)/2 of the global model on test",
+  "attacks": [
+    "sign-flip",
+    "scaled",
+    "gaussian",
+    "label-flip"
+  ],
+  "scale_lambda": 50.0,
+  "epoch_count": 12,
+  "regimes": [
+    {
+      "n_orgs": 5,
+      "byzantine_f": 1,
+      "n_attackers": 1,
+      "theorem_ok": true,
+      "org_names": [
+        "Bank01",
+        "Bank02",
+        "Bank03",
+        "Bank04",
+        "Bank05"
+      ],
+      "attacker_orgs": [
+        "Bank05"
+      ],
+      "ref_krum_acc": 88.75440722148711,
+      "ref_fedavg_acc": 91.81475242034011,
+      "ref_krum": {
+        "bal_acc": 88.75440722148711,
+        "recall": 77.55102040808413,
+        "specificity": 99.95779403489009,
+        "mcc": 0.7673116100433675,
+        "TP": 76,
+        "FP": 24,
+        "TN": 56840,
+        "FN": 22,
+        "ap": 0.7055997069959807
+      },
+      "ref_fedavg": {
+        "bal_acc": 91.81475242034011,
+        "recall": 83.67346938766973,
+        "specificity": 99.95603545301051,
+        "mcc": 0.8004146805750526,
+        "TP": 82,
+        "FP": 25,
+        "TN": 56839,
+        "FN": 16,
+        "ap": 0.7133337598323316
+      },
+      "original_slice": {
+        "ref_krum_acc": 99.94995996672338,
+        "ref_fedavg_acc": 99.94995996672338
+      },
+      "honest_models": {
+        "Bank01": {
+          "bal_acc": 92.31880146539375,
+          "recall": 84.69387755093399,
+          "specificity": 99.9437253798535,
+          "mcc": 0.7814341747168296,
+          "TP": 83,
+          "FP": 32,
+          "TN": 56832,
+          "FN": 15,
+          "ap": 0.7170020832079326
+        },
+        "Bank02": {
+          "bal_acc": 91.8042009290627,
+          "recall": 83.67346938766973,
+          "specificity": 99.93493247045565,
+          "mcc": 0.7588740235272152,
+          "TP": 82,
+          "FP": 37,
+          "TN": 56827,
+          "FN": 16,
+          "ap": 0.7770577791701836
+        },
+        "Bank03": {
+          "bal_acc": 88.75440722148711,
+          "recall": 77.55102040808413,
+          "specificity": 99.95779403489009,
+          "mcc": 0.7673116100433675,
+          "TP": 76,
+          "FP": 24,
+          "TN": 56840,
+          "FN": 22,
+          "ap": 0.7055997069959807
+        },
+        "Bank04": {
+          "bal_acc": 89.25933555748051,
+          "recall": 78.57142857134839,
+          "specificity": 99.94724254361265,
+          "mcc": 0.751499093285173,
+          "TP": 77,
+          "FP": 30,
+          "TN": 56834,
+          "FN": 21,
+          "ap": 0.6912437296014622
+        },
+        "Bank05": {
+          "bal_acc": 83.6576421508045,
+          "recall": 67.34693877544149,
+          "specificity": 99.96834552616752,
+          "mcc": 0.7269986824360225,
+          "TP": 66,
+          "FP": 18,
+          "TN": 56846,
+          "FN": 32,
+          "ap": 0.6350631200650038
+        }
+      },
+      "attacks": [
+        {
+          "attack": "sign-flip",
+          "krum_selected_idx": 3,
+          "krum_selected_org": "Bank04",
+          "attacker_selected": false,
+          "krum_acc": 89.25933555748051,
+          "fedavg_acc": 92.31088784693567,
+          "krum_advantage": -3.0515522894551594,
+          "krum": {
+            "bal_acc": 89.25933555748051,
+            "recall": 78.57142857134839,
+            "specificity": 99.94724254361265,
+            "mcc": 0.751499093285173,
+            "TP": 77,
+            "FP": 30,
+            "TN": 56834,
+            "FN": 21,
+            "ap": 0.6912437296014622
+          },
+          "fedavg": {
+            "bal_acc": 92.31088784693567,
+            "recall": 84.69387755093399,
+            "specificity": 99.92789814293735,
+            "mcc": 0.7524603820913061,
+            "TP": 83,
+            "FP": 41,
+            "TN": 56823,
+            "FN": 15,
+            "ap": 0.7278674424432716
+          },
+          "krum_scores": {
+            "Bank01": 308.91941833496094,
+            "Bank02": 215.8100814819336,
+            "Bank03": 214.57628631591797,
+            "Bank04": 210.79031372070312,
+            "Bank05": 1433.1026611328125
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.91993594750801
+          }
+        },
+        {
+          "attack": "scaled",
+          "krum_selected_idx": 3,
+          "krum_selected_org": "Bank04",
+          "attacker_selected": false,
+          "krum_acc": 89.25933555748051,
+          "fedavg_acc": 83.6576421508045,
+          "krum_advantage": 5.601693406676006,
+          "krum": {
+            "bal_acc": 89.25933555748051,
+            "recall": 78.57142857134839,
+            "specificity": 99.94724254361265,
+            "mcc": 0.751499093285173,
+            "TP": 77,
+            "FP": 30,
+            "TN": 56834,
+            "FN": 21,
+            "ap": 0.6912437296014622
+          },
+          "fedavg": {
+            "bal_acc": 83.6576421508045,
+            "recall": 67.34693877544149,
+            "specificity": 99.96834552616752,
+            "mcc": 0.7269986824360225,
+            "TP": 66,
+            "FP": 18,
+            "TN": 56846,
+            "FN": 32,
+            "ap": 0.6389439810386682
+          },
+          "krum_scores": {
+            "Bank01": 308.91941833496094,
+            "Bank02": 215.8100814819336,
+            "Bank03": 214.57628631591797,
+            "Bank04": 210.79031372070312,
+            "Bank05": 981799.375
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 87.459967973441
+          }
+        },
+        {
+          "attack": "gaussian",
+          "krum_selected_idx": 3,
+          "krum_selected_org": "Bank04",
+          "attacker_selected": false,
+          "krum_acc": 89.25933555748051,
+          "fedavg_acc": 88.75968296712583,
+          "krum_advantage": 0.49965259035468534,
+          "krum": {
+            "bal_acc": 89.25933555748051,
+            "recall": 78.57142857134839,
+            "specificity": 99.94724254361265,
+            "mcc": 0.751499093285173,
+            "TP": 77,
+            "FP": 30,
+            "TN": 56834,
+            "FN": 21,
+            "ap": 0.6912437296014622
+          },
+          "fedavg": {
+            "bal_acc": 88.75968296712583,
+            "recall": 77.55102040808413,
+            "specificity": 99.96834552616752,
+            "mcc": 0.7914874782841262,
+            "TP": 76,
+            "FP": 18,
+            "TN": 56846,
+            "FN": 22,
+            "ap": 0.7085551707623239
+          },
+          "krum_scores": {
+            "Bank01": 308.91941833496094,
+            "Bank02": 215.8100814819336,
+            "Bank03": 214.57628631591797,
+            "Bank04": 210.79031372070312,
+            "Bank05": 4086.983220290461
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.94995996672338
+          }
+        },
+        {
+          "attack": "label-flip",
+          "krum_selected_idx": 3,
+          "krum_selected_org": "Bank04",
+          "attacker_selected": false,
+          "krum_acc": 89.25933555748051,
+          "fedavg_acc": 92.81669547386888,
+          "krum_advantage": -3.5573599163883642,
+          "krum": {
+            "bal_acc": 89.25933555748051,
+            "recall": 78.57142857134839,
+            "specificity": 99.94724254361265,
+            "mcc": 0.751499093285173,
+            "TP": 77,
+            "FP": 30,
+            "TN": 56834,
+            "FN": 21,
+            "ap": 0.6912437296014622
+          },
+          "fedavg": {
+            "bal_acc": 92.81669547386888,
+            "recall": 85.71428571419825,
+            "specificity": 99.9191052335395,
+            "mcc": 0.7437153352116153,
+            "TP": 84,
+            "FP": 46,
+            "TN": 56818,
+            "FN": 14,
+            "ap": 0.7181648257067248
+          },
+          "krum_scores": {
+            "Bank01": 308.91941833496094,
+            "Bank02": 215.8100814819336,
+            "Bank03": 214.57628631591797,
+            "Bank04": 210.79031372070312,
+            "Bank05": 316.19032287597656
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.91993594750801
+          }
+        }
+      ]
+    },
+    {
+      "n_orgs": 7,
+      "byzantine_f": 2,
+      "n_attackers": 2,
+      "theorem_ok": true,
+      "org_names": [
+        "Bank01",
+        "Bank02",
+        "Bank03",
+        "Bank04",
+        "Bank05",
+        "Bank06",
+        "Bank07"
+      ],
+      "attacker_orgs": [
+        "Bank06",
+        "Bank07"
+      ],
+      "ref_krum_acc": 88.75704509430646,
+      "ref_fedavg_acc": 91.31158266622627,
+      "ref_krum": {
+        "bal_acc": 88.75704509430646,
+        "recall": 77.55102040808413,
+        "specificity": 99.9630697805288,
+        "mcc": 0.7791193777272589,
+        "TP": 76,
+        "FP": 21,
+        "TN": 56843,
+        "FN": 22,
+        "ap": 0.7195686860086112
+      },
+      "ref_fedavg": {
+        "bal_acc": 91.31158266622627,
+        "recall": 82.65306122440545,
+        "specificity": 99.9701041080471,
+        "mcc": 0.8262316533253706,
+        "TP": 81,
+        "FP": 17,
+        "TN": 56847,
+        "FN": 17,
+        "ap": 0.7140424193349486
+      },
+      "original_slice": {
+        "ref_krum_acc": 99.96997597953363,
+        "ref_fedavg_acc": 99.94995996672338
+      },
+      "honest_models": {
+        "Bank01": {
+          "bal_acc": 91.30718621152734,
+          "recall": 82.65306122440545,
+          "specificity": 99.96131119864923,
+          "mcc": 0.8058776809366154,
+          "TP": 81,
+          "FP": 22,
+          "TN": 56842,
+          "FN": 17,
+          "ap": 0.7082726749166537
+        },
+        "Bank02": {
+          "bal_acc": 91.6318599048646,
+          "recall": 83.67346938766973,
+          "specificity": 99.59025042205947,
+          "mcc": 0.4653115317633224,
+          "TP": 82,
+          "FP": 233,
+          "TN": 56631,
+          "FN": 16,
+          "ap": 0.1898129276141643
+        },
+        "Bank03": {
+          "bal_acc": 86.71710805871771,
+          "recall": 73.46938775502707,
+          "specificity": 99.96482836240837,
+          "mcc": 0.7578699308795338,
+          "TP": 72,
+          "FP": 20,
+          "TN": 56844,
+          "FN": 26,
+          "ap": 0.7169993847894972
+        },
+        "Bank04": {
+          "bal_acc": 90.28238159356414,
+          "recall": 80.61224489787692,
+          "specificity": 99.95251828925137,
+          "mcc": 0.7747039885378211,
+          "TP": 79,
+          "FP": 27,
+          "TN": 56837,
+          "FN": 19,
+          "ap": 0.7190356215060858
+        },
+        "Bank05": {
+          "bal_acc": 88.75704509430646,
+          "recall": 77.55102040808413,
+          "specificity": 99.9630697805288,
+          "mcc": 0.7791193777272589,
+          "TP": 76,
+          "FP": 21,
+          "TN": 56843,
+          "FN": 22,
+          "ap": 0.7195686860086112
+        },
+        "Bank06": {
+          "bal_acc": 78.05155228942955,
+          "recall": 56.12244897953457,
+          "specificity": 99.98065559932452,
+          "mcc": 0.6834485086063852,
+          "TP": 55,
+          "FP": 11,
+          "TN": 56853,
+          "FN": 43,
+          "ap": 0.6270630594592292
+        },
+        "Bank07": {
+          "bal_acc": 75.49965259032909,
+          "recall": 51.02040816321324,
+          "specificity": 99.97889701744495,
+          "mcc": 0.6409793261796116,
+          "TP": 50,
+          "FP": 12,
+          "TN": 56852,
+          "FN": 48,
+          "ap": 0.5927884179517643
+        }
+      },
+      "attacks": [
+        {
+          "attack": "sign-flip",
+          "krum_selected_idx": 0,
+          "krum_selected_org": "Bank01",
+          "attacker_selected": false,
+          "krum_acc": 91.30718621152734,
+          "fedavg_acc": 92.77273092687956,
+          "krum_advantage": -1.4655447153522232,
+          "krum": {
+            "bal_acc": 91.30718621152734,
+            "recall": 82.65306122440545,
+            "specificity": 99.96131119864923,
+            "mcc": 0.8058776809366154,
+            "TP": 81,
+            "FP": 22,
+            "TN": 56842,
+            "FN": 17,
+            "ap": 0.7082726749166537
+          },
+          "fedavg": {
+            "bal_acc": 92.77273092687956,
+            "recall": 85.71428571419825,
+            "specificity": 99.83117613956088,
+            "mcc": 0.6316654470423015,
+            "TP": 84,
+            "FP": 96,
+            "TN": 56768,
+            "FN": 14,
+            "ap": 0.7122298843257984
+          },
+          "krum_scores": {
+            "Bank01": 350.7740478515625,
+            "Bank02": 507.1098937988281,
+            "Bank03": 385.6736297607422,
+            "Bank04": 367.41119384765625,
+            "Bank05": 352.3769989013672,
+            "Bank06": 1616.9612121582031,
+            "Bank07": 1680.7348327636719
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.87990392188752
+          }
+        },
+        {
+          "attack": "scaled",
+          "krum_selected_idx": 0,
+          "krum_selected_org": "Bank01",
+          "attacker_selected": false,
+          "krum_acc": 91.30718621152734,
+          "fedavg_acc": 80.09061003407851,
+          "krum_advantage": 11.216576177448829,
+          "krum": {
+            "bal_acc": 91.30718621152734,
+            "recall": 82.65306122440545,
+            "specificity": 99.96131119864923,
+            "mcc": 0.8058776809366154,
+            "TP": 81,
+            "FP": 22,
+            "TN": 56842,
+            "FN": 17,
+            "ap": 0.7082726749166537
+          },
+          "fedavg": {
+            "bal_acc": 80.09061003407851,
+            "recall": 60.204081632591624,
+            "specificity": 99.97713843556538,
+            "mcc": 0.701953774854333,
+            "TP": 59,
+            "FP": 13,
+            "TN": 56851,
+            "FN": 39,
+            "ap": 0.6590819289203854
+          },
+          "krum_scores": {
+            "Bank01": 350.7740478515625,
+            "Bank02": 507.1098937988281,
+            "Bank03": 385.6736297607422,
+            "Bank04": 367.41119384765625,
+            "Bank05": 352.3769989013672,
+            "Bank06": 1388083.59375,
+            "Bank07": 1552328.625
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 87.46997597984614
+          }
+        },
+        {
+          "attack": "gaussian",
+          "krum_selected_idx": 0,
+          "krum_selected_org": "Bank01",
+          "attacker_selected": false,
+          "krum_acc": 91.30718621152734,
+          "fedavg_acc": 88.76144154900541,
+          "krum_advantage": 2.545744662521926,
+          "krum": {
+            "bal_acc": 91.30718621152734,
+            "recall": 82.65306122440545,
+            "specificity": 99.96131119864923,
+            "mcc": 0.8058776809366154,
+            "TP": 81,
+            "FP": 22,
+            "TN": 56842,
+            "FN": 17,
+            "ap": 0.7082726749166537
+          },
+          "fedavg": {
+            "bal_acc": 88.76144154900541,
+            "recall": 77.55102040808413,
+            "specificity": 99.97186268992667,
+            "mcc": 0.8000665787882236,
+            "TP": 76,
+            "FP": 16,
+            "TN": 56848,
+            "FN": 22,
+            "ap": 0.698591162038462
+          },
+          "krum_scores": {
+            "Bank01": 350.7740478515625,
+            "Bank02": 507.1098937988281,
+            "Bank03": 385.6736297607422,
+            "Bank04": 367.41119384765625,
+            "Bank05": 352.3769989013672,
+            "Bank06": 6362.903350334953,
+            "Bank07": 7201.179060084059
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.94995996672338
+          }
+        },
+        {
+          "attack": "label-flip",
+          "krum_selected_idx": 0,
+          "krum_selected_org": "Bank01",
+          "attacker_selected": false,
+          "krum_acc": 91.30718621152734,
+          "fedavg_acc": 92.3161635925744,
+          "krum_advantage": -1.0089773810470604,
+          "krum": {
+            "bal_acc": 91.30718621152734,
+            "recall": 82.65306122440545,
+            "specificity": 99.96131119864923,
+            "mcc": 0.8058776809366154,
+            "TP": 81,
+            "FP": 22,
+            "TN": 56842,
+            "FN": 17,
+            "ap": 0.7082726749166537
+          },
+          "fedavg": {
+            "bal_acc": 92.3161635925744,
+            "recall": 84.69387755093399,
+            "specificity": 99.93844963421479,
+            "mcc": 0.7714090062217428,
+            "TP": 83,
+            "FP": 35,
+            "TN": 56829,
+            "FN": 15,
+            "ap": 0.7237273865476805
+          },
+          "krum_scores": {
+            "Bank01": 350.7740478515625,
+            "Bank02": 507.1098937988281,
+            "Bank03": 385.6736297607422,
+            "Bank04": 367.41119384765625,
+            "Bank05": 352.3769989013672,
+            "Bank06": 516.8435211181641,
+            "Bank07": 551.6990814208984
+          },
+          "original_slice": {
+            "krum_acc": 99.94995996672338,
+            "fedavg_acc": 99.93995196031827
+          }
+        }
+      ]
+    }
+  ],
+  "reproduction": {
+    "cells": 8,
+    "same_selection": 8,
+    "largest_accuracy_difference": 0.06004803843075024
+  },
+  "elapsed_sec": 154.7
+}

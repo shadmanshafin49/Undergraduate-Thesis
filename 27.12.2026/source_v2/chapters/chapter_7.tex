@@ -1,0 +1,80 @@
+\chapter{Discussion}\label{ch:7}
+No component of FL-ADTCN came out best in every condition of Chapter~\ref{ch:6}. This chapter discusses what follows from that. It considers what the five datasets say together, the link between privacy and incentives, the separation of aggregation, attribution, and reward, and the value of the negative results. It ends with the threats to validity, the contribution of the work, and its implications for deployment.
+
+\section{What the Five Datasets Say}\label{sec:7.1}
+Many of the observed effects are not properties of fraud detection in general. They depend on how a dataset defines fraud, which entities it identifies, how it records time, how its transactions are divided among banks, and how windows are built.
+
+Entity linkage is the clearest example. Linked windows improve all seven architectures on BankSim and AMLSim. On PaySim they raise the MCC of six of seven at the fixed threshold, but lower the average precision of the CNN and of the random forest. On the Handbook, customer-linked windows help three of seven architectures and terminal-linked windows hurt all of them. The no-window baseline shows what these gains mean. On BankSim, a network that sees one transaction at a time does as well as networks that see ten unrelated transactions, and only the customer's own history improves on both. The gain comes from the history of a relevant entity and not from the extra rows. ULB, where no customer can be identified, looks like an exception, because the plain CNN gains 0.145 MCC from the nine preceding transactions. Its average precision rises by only 0.027, however, so most of that gain comes from the decision threshold.
+
+Other effects also change direction. When no bank attacks and the threshold is chosen on the validation set, the average of all models is better in every seed than the single model that Krum selects on the stratified partitions of BankSim and the Handbook, but Krum is ahead in four of five seeds on the entity-disjoint Handbook partition. ADTCN ranks second of seven on sender-linked AMLSim windows and last on both BankSim window types.
+
+The gain from federation varies as well. With the threshold chosen in this way, one round of averaging has a higher mean MCC than the banks' own models in six of the seven conditions above the floor, although by no more than 0.05. It also beats the best of the three local models in every seed on the stratified partitions of BankSim and the Handbook, but in only nine of the 25 runs elsewhere. A bank that already has the best model therefore cannot count on receiving a better one, which is an argument for paying banks according to what they contribute.
+
+A finding from one dataset is therefore not a general property of the system. Each result is stated with the condition under which it was measured.
+
+The datasets also represent different problems. AMLSim models money laundering, not card fraud, so its results count as evidence from a related setting and not as a replication of the ULB task. Whether a dataset identifies customers, accounts, or terminals also decides what a temporal window can represent.
+
+\section{The Core Privacy--Incentive Finding}\label{sec:7.2}
+The main finding of this thesis concerns the link between privacy and payment. In FL-ADTCN the rewards depend on contribution scores, and the contribution scores depend on the models. Noise on the shared weights therefore damages the detector and the payments together. Noise on the published scores leaves the detector intact, and the order of the rewards recovers at much smaller $\varepsilon$, that is, under stronger privacy. This fits earlier work on data valuation. Noise on gradients can make estimated values almost random~\cite{zhou2024}, while values that are themselves made private can keep their approximate ranking~\cite{watson2022}.
+
+The two placements also fail in different ways. Under strong weight noise all banks look alike, the payments drift towards an equal split, and a bank gains little by contributing more. Under strong noise on the scores the payments become erratic, and a bank cannot predict what its contribution will earn. Both weaken the incentive, but only weight noise also destroys the detector.
+
+The finding has three limits. First, it holds at weak privacy levels, from about $\varepsilon=30$ upwards, and at $\varepsilon\le10$ both placements often lose the order. Second, it depends on the banks differing enough: the closer two contributions are, the longer their order stays uncertain. Third, the two placements do not protect the same information, because noise on the scores hides nothing that the shared weights reveal.
+
+The design lesson is to decide first what has to be protected. If the shared weights are sensitive, they need protection of their own, such as secure aggregation, for which Jaramillo-Velez et al.~\cite{jaramillo2026} design their contribution scores. Rewards computed from heavily noised weights should not be trusted. If only the published scores are sensitive, noise can be added there at no cost to the detector. In either case, privacy should be evaluated together with the attribution and rewards that depend on it.
+
+\section{Separating Aggregation, Attribution, and Reward}\label{sec:7.3}
+The design treats aggregation, contribution attribution, and economic reward as three separate objectives.
+
+\begin{itemize}
+  \item \textbf{Aggregation} determines how the banks' updates are combined into a global model.
+  \item \textbf{Contribution attribution} estimates how much each bank's update adds to the validation performance of the shared model.
+  \item \textbf{Reward allocation} converts the attribution signal, together with any policy constraints, into payments.
+\end{itemize}
+
+These quantities are not interchangeable just because one system computes them all. A weight that is good for aggregation does not measure a bank's economic contribution, and a contribution estimate is not a security decision. The implementation reflects this. FedAvg or Krum produces the global model, Shapley values supply the reward weights, and the ledger applies the payment rules.
+
+The experiments therefore test the three parts separately. The results support this choice, because an aggregation rule can improve prediction without giving a reliable ranking of the banks, and an attribution method can rank the banks without saying how to combine their updates.
+
+\section{Why the Negative Results Matter}\label{sec:7.4}
+Several expectations were not met. The DB-BOA search did not beat a hand-set default, and the comparison with four other optimisers found no measurable difference between them. ADTCN did not consistently outperform simpler networks. At the fixed decision threshold, an untuned random forest also reached a higher MCC than all seven networks on four of the five datasets.
+
+The threshold explains part of these gaps. The networks are trained with extra weight on fraud and therefore report it more readily than the forest does. On BankSim they order the transactions at least as well as the forest, although their MCC at the fixed threshold is lower (Section~\ref{sec:6.3.6}). The same effect makes one round of averaging look harmful on ULB until the threshold is chosen on the validation set (Section~\ref{sec:6.4}). A detector should therefore be compared with others only after its threshold has been set.
+
+A tree model remains a strong candidate for a bank that needs a detector for its own data. The federated experiments use a network because FedAvg, Krum, and noise on the weights all act on a weight vector, which a forest does not have. Each of these experiments compares mechanisms on the same detector, so its conclusion does not require that detector to be the best one available.
+
+The two defences also have clear limits. Krum selected an honest bank in 45 of 48 attack tests and a bank trained on inverted labels in the other three. Its benefit is clearest against scaled updates, which hurt plain averaging most. Without an attacker, plain averaging is usually at least as good. The reputation rule isolated every attacker only where the honest models are strong. Both defences failed on datasets whose honest models are weak. There a dishonest bank differs little from an honest one, whether it is judged by its weights or by its contribution.
+
+These results narrow the design space. They suggest that an automated search should be compared with a sensible default over several seeds, that the window should be settled before the architecture, and that a contribution score should not serve as an attack detector without separate evidence.
+
+The Fabric measurements hold a similar lesson for incentive rules. The chaincode pays more for a round whose reported latency is below 300~ms. A transaction that arrives alone waits for the two-second batch timeout and takes 2,115.9~ms on average, which is far too long. When ten clients submit together, blocks fill at once and a transaction takes about 0.25~s. The bonus then comes within reach although no bank has behaved differently. The contract also has to trust the latency that the client reports. A reward should follow a quantity that the rewarded bank controls and that the other organisations can check.
+
+\section{Threats to Validity}\label{sec:7.6}
+Several threats limit how far the findings generalise.
+
+\begin{itemize}
+  \item \textbf{Dataset semantics:} The five datasets do not represent identical tasks. AMLSim represents money laundering and not card fraud, so its results are interpreted separately and not pooled. Four of the five datasets are simulated, and ULB is the only one that contains real transactions.
+  \item \textbf{Entity and temporal structure:} The meaning of a window depends on the identifiers a dataset provides. ULB has no customer identifier, so ten consecutive rows cannot be read as one customer's history.
+  \item \textbf{Partition and window effects:} PaySim's global row order carries label information, so its global windows are not a clean control without linkage.
+  \item \textbf{Number of training runs:} All federated experiments use one communication round. The ablation is repeated with five training seeds, but the privacy, Krum, and attack sweeps use one. The five seeds show how far a single run can mislead: on ULB, the MCC of FedAvg ranges from 0.34 to 0.64. Small differences in the sweeps are therefore not interpreted.
+  \item \textbf{Choice of detector:} The federated experiments use a convolutional network. At the fixed threshold, a centrally trained random forest reaches a higher MCC on four of the five datasets (Section~\ref{sec:6.3.6}). The comparisons between mechanisms hold the detector fixed, but the size of the effects may differ for another detector.
+  \item \textbf{Decision threshold:} MCC at a threshold of 0.5 depends on how readily a model reports fraud. The ranks of the seven architectures rest on this metric, and average precision was measured for only two of them, so the ranks could change if every model had its own threshold.
+  \item \textbf{Numerical reproducibility:} The Krum and attack sweeps were repeated on a second computer with the same seeds, library versions, and test rows. Krum accepted or rejected the attackers in the same way in all 56 tests, and the same banks were isolated in 40 of the 42 attack scenarios. In 16 of the Krum tests, however, a different honest bank was selected, because the scores of the honest banks lie close together, and balanced accuracy then changed by up to 9.6 points.
+  \item \textbf{Choice of metric:} MCC and balanced accuracy disagree on whether Krum or plain averaging is better in 31 of 48 attack tests, and MCC and average precision in 17. The Krum results are therefore given in all three.
+  \item \textbf{Robust-aggregation assumptions:} Krum's guarantee depends on the number of banks and of attackers. A three-bank federation with one attacker does not meet its condition, so the attack tests use five and seven banks.
+  \item \textbf{Environment dependence:} Fabric latency and goodput depend on hardware, topology, configuration, and workload. The measured network had two organisations with one peer each on a single host, so the values do not describe Hyperledger Fabric in general.
+  \item \textbf{Attribution scalability:} The cost of exact Shapley values doubles with every additional bank, and the Monte Carlo estimate is not reliable at every size. The experiments stop at 12 banks and do not establish scalability to large federations.
+  \item \textbf{Shared validation and governance:} Attribution and rewards depend on a validation set that all banks accept. In production this would need institutional governance, independent auditing, and clearly defined authority.
+\end{itemize}
+
+\section{Scientific Contribution}\label{sec:7.7}
+The contribution of FL-ADTCN does not depend on its detector, optimiser, aggregation rule, or incentive mechanism being the best available. It lies in measuring how these mechanisms affect one another and in identifying the conditions under which they remain compatible.
+
+Three aspects stand out. First, the study shows that privacy protection can alter the contribution signal used for payment as well as the detector itself. Second, it shows across five datasets that entity structure, window construction, and dataset semantics can reverse the effect of a mechanism. Third, it uses explicit controls, predictions written down in advance, and failure criteria, so that each expectation could be proved wrong, and several were.
+
+The thesis therefore offers an integrated federated and blockchain-based architecture, together with a record of the conditions under which its parts succeed, interact, or fail.
+
+\section{Implications for Deployability}\label{sec:7.8}
+The results show that federated learning, contribution attribution, and blockchain-based coordination can be integrated in one experimental system. They do not establish production readiness. The Fabric bottleneck, the latency-bonus rule, the cost of attribution, the dependence on the dataset, and the attacks that pass through must be addressed before use in a banking environment.
+
+A production implementation would need institution-grade authentication and key management, operational monitoring, independent validation and audit, model rollback, tests with larger federations, and security policies that remain effective when contribution evidence is noisy or adversarial.

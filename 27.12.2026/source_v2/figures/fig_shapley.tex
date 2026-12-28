@@ -1,0 +1,17 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[greybox,text width=2.7cm] (u) at (-5.7,0) {\textbf{Institutional\\model updates}};
+\node[bluebox,text width=4.1cm] (e) at (-1.1,1.15) {\textbf{Exact enumeration}\\all $2^K-1$ coalitions};
+\node[aquabox,text width=4.1cm] (m) at (-1.1,-1.15) {\textbf{Monte Carlo}\\sampled permutations};
+\node[box,text width=4cm] (v) at (4.6,0) {\textbf{Marginal utility}\\$v(S\cup\{i\})-v(S)$};
+\node[greybox,text width=4.6cm] (c) at (4.6,-2.7) {\textbf{Contribution estimates}\\exact $\phi$ and sampled $\hat{\phi}$};
+\node[greybox,text width=6cm] (r) at (-1.7,-2.7) {\textbf{Compare rankings and runtime}};
+\draw[flow] (u.east) -- ++(5mm,0) |- (e.west);
+\draw[flow] (u.east) -- ++(5mm,0) |- (m.west);
+\draw[flow] (e.east) -| ([xshift=-5mm]v.west) -- (v.west);
+\draw[flow] (m.east) -| ([xshift=-5mm]v.west) -- (v.west);
+\draw[flow] (v)--(c); \draw[flow] (c)--(r);
+\end{tikzpicture}
+\caption{Exact and approximate coalition-based contribution attribution}\label{fig:4.6}
+\end{figure}

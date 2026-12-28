@@ -1,0 +1,819 @@
+\chapter{Datasets and Experimental Design}\label{ch:5}
+
+\section{Introduction and Experimental Data Strategy}\label{sec:5.1}
+The FL-ADTCN prototype was first developed and tested on the ULB Credit Card Fraud Detection dataset. ULB suits this purpose because it contains real anonymised financial transactions, severe class imbalance, and a binary fraud label. A single anonymous dataset cannot, however, answer every question this thesis asks about temporal learning, federated partitioning, Byzantine robustness, privacy, contribution attribution, and incentive behaviour.
+
+The principal limitation is structural rather than simply numerical. ULB contains transaction records but does not provide a customer identifier, account identifier, merchant identifier, terminal identifier, or native banking-institution identifier. Consequently, ten consecutive ULB transactions do not represent ten transactions belonging to the same customer. They are simply ten consecutive anonymous rows in chronological order. An experiment on ULB can therefore show whether a neural network can process ordered transaction sequences, but not whether ADTCN has learned the evolving behaviour of an identifiable customer or account.
+
+The evaluation therefore uses five datasets:
+
+\begin{enumerate}
+  \item ULB Credit Card Fraud Detection,
+  \item BankSim,
+  \item PaySim,
+  \item IBM AMLSim,
+  \item Fraud Detection Handbook.
+\end{enumerate}
+The objective of adding these datasets is not simply to increase the numerical size of the evaluation. Each dataset was selected because it introduces a different structural property that is required to test a different part of the FL-ADTCN framework.
+
+For example, BankSim introduces identifiable customers and therefore allows genuine customer-linked temporal windows. PaySim introduces a much larger mobile-money environment with sender and receiver accounts, but its simulator chronology itself carries information about the fraud label. AMLSim provides genuine simulator-defined bank identities and relational money-laundering transactions, allowing a federation to be constructed from banks that actually exist in the data rather than from synthetic partitions. The Fraud Detection Handbook provides customer identifiers, terminal identifiers, and timestamps resolved to the second, making it possible to compare multiple definitions of temporal context. 
+
+The resulting data strategy therefore asks a more rigorous question:
+\keypoint{Does a mechanism behave consistently when the statistical distribution, entity structure, temporal resolution, federation structure, and financial process all change?}
+The datasets are never pooled into one large combined training dataset. Each remains an independent experimental environment. This is important because pooling would hide precisely the differences the study aims to investigate.
+
+A mechanism that performs well on ULB but fails on BankSim is not averaged into a single intermediate score. Instead, the difference itself becomes evidence that the behaviour depends on dataset structure.
+
+\section{Why Five Datasets Are Needed}\label{sec:5.2}
+A study based on ULB alone would leave several important uncertainties. First, without customer identifiers the temporal component of ADTCN cannot be evaluated using genuine customer histories. A sequence model is intended to learn relationships between events over time, but a sequence formed from unrelated customers may contain chronology without containing behavioural continuity.
+
+Second, ULB does not contain a native bank identifier. Therefore, a three-bank federation has to be generated artificially by partitioning the dataset. This is acceptable for studying a federated-learning protocol, but it cannot establish whether the same behaviour would appear when banks are real structural entities in the transaction network.
+
+Third, ULB contains an extremely rare positive class. Only approximately 0.17\% of transactions are fraudulent. A model can therefore obtain extremely high accuracy while failing to detect fraud. This makes it necessary to test whether conclusions remain stable under other positive-class prevalences.
+
+Fourth, a single dataset does not reveal whether an apparent effect originates from:
+
+\begin{itemize}
+  \item the learning architecture,
+  \item the federation structure,
+  \item the construction of temporal windows,
+  \item the simulator that generated the data,
+  \item the class imbalance,
+  \item the attack type,
+  \item or the interaction among those factors.
+\end{itemize}
+The five-dataset design addresses these weaknesses through deliberately different datasets rather than through repeated experiments on one file.
+
+\section{Dataset Selection Principles}\label{sec:5.3}
+The five datasets were selected according to five methodological requirements.
+
+\subsection{Requirement 1: Variation in Entity Identity}\label{sec:5.3.1}
+At least one dataset had to contain repeated customer identities so that genuine entity-linked temporal windows could be created. BankSim and the Fraud Detection Handbook satisfy this requirement directly. PaySim provides sender and receiver identities, although the usefulness of the two roles differs substantially because most sending accounts occur only once. AMLSim provides sender and receiver accounts as well as bank identities. ULB deliberately remains the anonymous control.
+
+\subsection{Requirement 2: Variation in Temporal Resolution}\label{sec:5.3.2}
+Temporal information differs greatly across financial datasets. ULB provides elapsed transaction time, BankSim has comparatively coarse day-level time, PaySim is simulator-step based, AMLSim contains generated transaction timing, and the Fraud Detection Handbook provides second-level timestamps. This variation allows the study to distinguish a model that merely benefits from row ordering from one that uses meaningful temporal structure.
+
+\subsection{Requirement 3: Variation in Institutional Structure}\label{sec:5.3.3}
+A central claim of the framework concerns federated collaboration among financial institutions. ULB, BankSim, PaySim, and the Handbook do not contain genuine bank ownership suitable for the full consortium experiment and therefore require synthetic federation construction.
+
+AMLSim is different because the generated transaction network contains native banks. It therefore provides the only condition in which institutional boundaries do not need to be artificially created.
+
+\subsection{Requirement 4: Variation in Financial Process}\label{sec:5.3.4}
+The five datasets do not all represent exactly the same financial activity. ULB and the Handbook represent card-payment fraud. BankSim represents simulated retail-banking payment fraud. PaySim represents mobile-money fraud. AMLSim represents money laundering rather than conventional transactional fraud. This difference is preserved rather than hidden. AMLSim results are therefore described as laundering detection and are not pooled numerically with ordinary fraud-detection results.
+
+\subsection{Requirement 5: Ability to Falsify Existing Claims}\label{sec:5.3.5}
+A new dataset is scientifically useful when it can show that a previous conclusion does not generalise. The datasets are therefore not chosen because they make FL-ADTCN perform well. Each dataset must provide an independent structural condition capable of supporting or contradicting claims derived from another dataset.
+
+\section{Overview of the Five Datasets}\label{sec:5.4}
+Table~\ref{tab:5.1} summarises the major characteristics of the five experimental datasets.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Overview of the five datasets}\label{tab:5.1}
+\begin{tabularx}{\linewidth}{@{}L{1.8cm}L{2.4cm}L{2.7cm}L{2.7cm}Y@{}}
+\toprule \textbf{Dataset} & \textbf{Transactions used} & \textbf{Positive label} & \textbf{Entity structure} & \textbf{Primary experimental purpose}\\ \midrule
+ULB & 284,807 & 492 frauds (about 0.17\%) & No customer, merchant, terminal, or bank identity & Widely used benchmark and anonymous control without entity links\\ \addlinespace
+BankSim & 594,643 & 7,200 frauds (1.211\%) & 4,112 customers; 50 merchants & Customer-linked temporal modelling and entity-disjoint federation\\ \addlinespace
+PaySim & 2,770,409 in the principal scope & 8,213 frauds (0.30\%), all in the two retained transaction types & Sender and receiver accounts; no native banks & Large-scale mobile-money stress test and temporal-order confound analysis\\ \addlinespace
+IBM AMLSim & 198,015 & About 0.35\% laundering & Sender, receiver, and three native banks & Native-bank federation and relational anti-money-laundering condition\\ \addlinespace
+Fraud Detection Handbook & 1,754,155 & 14,681 frauds (0.837\%) & 4,990 customers and 10,000 terminals & High-resolution entity-linked temporal evaluation with two independent entity types\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The variation visible in Table~\ref{tab:5.1} is deliberate. No dataset is assumed to be a more ``correct'' representation of fraud than another. Instead, each provides a different environment in which the mechanisms introduced in Chapter~\ref{ch:4} can be tested.
+
+\section{Common Dataset Reconnaissance Procedure}\label{sec:5.5}
+Before any dataset is used for model training, it passes through a reconnaissance stage. This step is necessary because apparently harmless file properties can strongly influence temporal-learning results.
+
+The reconnaissance procedure checks:
+
+\begin{enumerate}
+  \item total number of rows;
+  \item number and percentage of positive labels;
+  \item missing-value counts;
+  \item duplicated or repeated identifiers;
+  \item number of unique customers/accounts/terminals;
+  \item entity repetition frequency;
+  \item timestamp resolution;
+  \item chronological ordering;
+  \item label concentration over time;
+  \item distribution of labels across institutions;
+  \item possibility of direct target leakage;
+  \item possibility of indirect target leakage;
+  \item whether file row order contains information not represented by the formal time variable;
+  \item whether the proposed federation structure accidentally predicts the label.
+\end{enumerate}
+This stage is performed before the main detector comparison.
+
+The reason is straightforward: if a dataset contains a structural artefact, a high model score may indicate that the model has learned the artefact rather than the financial behaviour of interest. For every new dataset, the loader also performs acceptance checks that re-derive the headline statistics used in the experiment configuration. Training is not allowed to begin if the actual file does not match the expected transaction count, target distribution, entity structure, and partition configuration.
+
+\section{ULB Credit Card Fraud Detection Dataset}\label{sec:5.6}
+
+\subsection{Dataset Description}\label{sec:5.6.1}
+The ULB Credit Card Fraud Detection dataset~\cite{ulb2018,dalpozzolo2015} is the dataset on which the prototype was built. It contains 284,807 credit-card transactions recorded over approximately 48 hours. Among these, 492 are labelled fraudulent and 284,315 are labelled legitimate. The positive-class prevalence is therefore approximately 0.17\%, which corresponds to roughly 578 legitimate transactions for every fraudulent one.
+
+\subsection{Available Features}\label{sec:5.6.2}
+The dataset contains 31 columns:
+
+\begin{itemize}
+  \item Time,
+  \item Amount,
+  \item V1--V28,
+  \item Class.
+\end{itemize}
+The variables V1--V28 were anonymised by the dataset providers using Principal Component Analysis.
+
+The transformation protects sensitive financial information but also removes human-readable semantic meaning from these variables. Class is the binary fraud label. Time represents elapsed time and is primarily used to preserve chronological order. Amount is retained as a numerical transaction feature.
+
+\subsection{Missing Data and Record Retention}\label{sec:5.6.3}
+No missing feature values are present in the working dataset. No transaction is removed purely because its monetary amount is unusually large. Removing extreme transaction amounts would be undesirable because unusually large or unusual transactions may themselves be relevant to fraudulent behaviour. Therefore, all 284,807 records are retained.
+
+\subsection{Feature Standardisation}\label{sec:5.6.4}
+The PCA components, Time, and Amount are transformed using Z-score standardisation:
+
+\begin{equation}\label{eq:zulb}
+z_i=\frac{x_i-\mu_{\mathrm{train}}}{\sigma_{\mathrm{train}}},
+\end{equation}
+
+where $\mu_{\mathrm{train}}$ and $\sigma_{\mathrm{train}}$ are calculated from the training data. The scaler is fitted to training data only and then applied to validation and test data. This prevents information about the held-out samples from entering preprocessing.
+
+\subsection{ULB Sequence Construction}\label{sec:5.6.5}
+The implementation uses a sequence length of $T=10$. A window contains the transaction being scored and the nine rows before it,
+
+\begin{equation}\label{eq:wulb}
+W_t=\{x_{t-9},x_{t-8},\ldots,x_t\},
+\end{equation}
+
+and its label is the label of $x_t$. No window looks ahead.
+
+The architecture comparison uses the 30 scaled variables V1--V28, Time, and Amount in chronological order, so its input tensor has shape $(N,10,30)$. The detector and federated experiments add three recurrence features computed from the Amount column, which gives an input of shape $(N,10,33)$. These experiments use the stratified random split of Section~\ref{sec:5.6.7}, which shuffles the rows. Their windows therefore hold ten transactions of the same split rather than ten neighbouring ones, and any temporal reading of them would be wrong.
+
+\subsection{Critical Limitation of ULB Temporal Windows}\label{sec:5.6.6}
+The most important limitation of ULB is that it contains no customer identifier. Consequently, $W_t$ does not represent ten transactions made by one customer, even when the rows are in chronological order.
+
+ULB can test whether ADTCN learns patterns from transaction chronology, but it cannot establish that the network learns one customer's evolving behaviour. ULB is therefore used as the anonymous control against which entity-linked datasets are compared.
+
+\subsection{Data Splits}\label{sec:5.6.7}
+Two splits of ULB are used, and results obtained under them are not compared directly.
+
+\begin{itemize}
+  \item \textbf{Stratified 70/10/20 split.} The detector, DB-BOA, federated, privacy, and Byzantine experiments use a stratified random split into 199,364 training, 28,481 validation, and 56,962 test records. The test set contains 98 frauds. This split keeps the fraud rate equal across the three parts, but it allows training records to be later in time than test records.
+  \item \textbf{Chronological 80/20 split.} The seven-architecture comparison trains on the first 80\% of transactions (227,845) and tests on the last 20\% (56,962), which contains 75 frauds. No future transaction influences the model.
+\end{itemize}
+
+BankSim, PaySim, AMLSim, and the Handbook are always split chronologically, with earlier transactions used for training and later ones for testing.
+
+\subsection{Synthetic Federation}\label{sec:5.6.8}
+ULB contains no bank identifier. Therefore, BankA, BankB, and BankC are synthetic partitions. They hold 50\%, 30\%, and 20\% of the training data, and stratification keeps the fraud rate equal in all three.
+
+This is sufficient for testing the federated protocol, but it is not described as a native institutional partition.
+
+\section{BankSim Dataset}\label{sec:5.7}
+
+\subsection{Why BankSim Is Included}\label{sec:5.7.1}
+BankSim~\cite{lopezrojas2014} is included to answer a question that ULB cannot answer.
+\keypoint{What happens when the temporal window actually contains repeated transactions belonging to the same customer?}
+BankSim is particularly suitable because it is small enough to support repeated experiments while containing explicit customer identifiers.
+
+\subsection{Dataset Characteristics}\label{sec:5.7.2}
+The BankSim dataset used in this research contains 594,643 transactions. Among them, 7,200 are fraudulent, corresponding to a fraud prevalence of 1.211\%. The data contain 4,112 identifiable customers and 50 merchant entities, and the simulator spans 180 daily time steps. Unlike ULB, therefore, BankSim makes it possible to reconstruct a customer's repeated transaction history.
+
+\subsection{Why Customer Identity Matters}\label{sec:5.7.3}
+Suppose customer $c$ performs transactions at times $t_1<t_2<\cdots<t_m$. A customer-linked temporal sequence is then
+
+\begin{equation}\label{eq:wc}
+W_{c,j}=\left\{x_{c,t_{j-T+1}},\ldots,x_{c,t_{j-1}},x_{c,t_j}\right\}.
+\end{equation}
+
+Every observation inside $W_{c,j}$ belongs to the same individual, and the window ends at the transaction being scored. This is fundamentally different from the global window $W_t=\{x_{t-T+1},\ldots,x_t\}$, where the records may belong to unrelated customers. BankSim therefore allows the temporal hypothesis of ADTCN to be evaluated directly rather than inferred from anonymous row order.
+
+\subsection{Discovery of a File-Order Confound}\label{sec:5.7.4}
+During dataset reconnaissance, an important problem was identified. BankSim's timestamp has day-level resolution. Multiple transactions therefore share the same formal time value. Within those days, the physical row ordering of the source file contained clusters of fraudulent transactions.
+
+If those rows were used directly, the model could learn a pattern generated by the simulator's file-writing procedure rather than a real temporal relationship. In short, file order is not the same as true within-day temporal order. The correction is to randomly shuffle transactions within each day before constructing the global/unlinked windows. The day ordering itself remains unchanged. Thus, the procedure preserves legitimate temporal progression while destroying accidental within-day file adjacency.
+
+The same check is applied to every dataset whose timestamp resolution is coarser than the physical row order.
+
+\subsection{Global Window Condition}\label{sec:5.7.5}
+The BankSim global condition reproduces the type of representation available in ULB. After within-day correction, the model reads sequential transactions regardless of customer identity. This condition acts as the anonymous-window baseline.
+
+\subsection{Customer-Linked Window Condition}\label{sec:5.7.6}
+The second condition groups all transactions by customer, orders them chronologically, and constructs length-10 sequences entirely within that customer. No sequence crosses from one customer into another. This condition therefore asks whether entity continuity changes model behaviour.
+
+\subsection{BankSim Federation Structures}\label{sec:5.7.7}
+Two federation structures are created.
+
+\textbf{Stratified federation.} Transactions are distributed to synthetic banks while maintaining approximately comparable class prevalence.
+
+A customer may therefore have transactions present in more than one institution.
+
+\textbf{Entity-disjoint federation.} Complete customer identities are assigned to one bank only.
+
+If customer $c$ belongs to BankA, all records associated with $c$ remain with BankA. This better represents the data-sovereignty assumption of real federated banking.
+
+\subsection{Important Interpretation of the BankSim Control}\label{sec:5.7.8}
+The entity-disjoint split changes more than ownership alone. It also changes how often a bank can construct complete customer-linked temporal windows. Therefore, comparisons between the stratified and entity-disjoint BankSim conditions are described as a combined \emph{partition-and-window treatment} unless window composition has been independently controlled. This prevents a change in predictive performance from being incorrectly attributed only to federation structure.
+
+\section{PaySim Dataset}\label{sec:5.8}
+
+\subsection{Why PaySim Is Included}\label{sec:5.8.1}
+PaySim is a large mobile-money simulator designed for fraud-detection research~\cite{lopezrojas2016}.
+
+It is included for three reasons:
+
+\begin{enumerate}
+  \item it is much larger than ULB and BankSim;
+  \item it contains explicit sender and receiver accounts;
+  \item it represents mobile-money behaviour rather than card-payment behaviour.
+\end{enumerate}
+This provides a substantially different stress test for conclusions obtained from ULB and BankSim.
+
+\subsection{Dataset Scale}\label{sec:5.8.2}
+The complete PaySim dataset contains approximately 6.36 million transactions. The data include transaction type, source account, destination account, amount, source and destination balances, and a fraud label.
+
+\subsection{Selection of Fraud-Bearing Transaction Types}\label{sec:5.8.3}
+Reconnaissance showed that all 8,213 PaySim fraud cases occur in only two of the simulator's five transaction types. The remaining three types contribute approximately 3.59 million additional negative examples without adding any positive fraud cases. Using all rows in the principal experiment would therefore allow transaction type alone to generate a large apparent accuracy improvement by adding easy negatives. The principal PaySim scope is consequently restricted to the two fraud-bearing transaction types.
+
+This leaves 2,770,409 transactions while preserving every fraudulent case. The retained condition has a fraud prevalence of approximately 0.30\%.
+
+\subsection{Full-Dataset Sensitivity Condition}\label{sec:5.8.4}
+Because row selection itself could influence model behaviour, the full 6.36-million-row dataset is retained as a sensitivity condition.
+
+The purpose is to answer:
+\keypoint{Does the principal conclusion depend on restricting the dataset to the two transaction types that contain fraud?}
+This question is evaluated experimentally rather than answered only through methodological argument.
+
+\subsection{Balance Features}\label{sec:5.8.5}
+PaySim provides four balance-related columns. The supplied balance values are retained. However, derived ``balance error'' variables are excluded because they are known to encode simulator consistency relationships that can act as target leakage. The simulator's own internal fraud indicator is also excluded where it directly overlaps with the fraud label.
+
+The design therefore attempts to preserve realistic transaction information without providing the model with variables that reveal the simulator's answer.
+
+\subsection{Sender Repetition Problem}\label{sec:5.8.6}
+Although PaySim contains account identifiers, its sender structure is not suitable for conventional sender-history modelling. In about 99.87\% of the retained transactions, the sending account appears only once. Almost no sender can therefore produce a length-10 history. A sender-linked ADTCN sequence would consequently be undefined for the overwhelming majority of observations. Sender-linked windows are therefore not treated as a meaningful primary condition.
+
+\subsection{Receiver-Linked Windows}\label{sec:5.8.7}
+Receiver accounts repeat more often and therefore provide the useful entity-linked condition. For receiver $r$, a sequence takes the form
+
+\begin{equation}\label{eq:wr}
+W_{r,j}=\left\{x_{r,t_{j-9}},\ldots,x_{r,t_j}\right\}.
+\end{equation}
+
+This provides a relational alternative to the customer-linked windows used in BankSim.
+
+\subsection{Temporal-Order Confound}\label{sec:5.8.8}
+The most important PaySim reconnaissance finding is that chronological ordering itself carries substantial information about the fraud label. Even after randomisation within the simulator's individual time steps, fraudulent transactions remain much more temporally clustered than would be expected from the global base rate.
+
+This occurs because the simulator's ordinary transaction traffic changes over its generated time horizon while fraudulent activity continues differently. Consequently, a global PaySim sequence may already contain information about the target before any account linkage is applied.
+
+The methodological implication is critical: a PaySim global window is not a clean control that is free of linkage information. The global condition is still retained because removing it would hide a real property of the dataset. However, any comparison between global and receiver-linked PaySim windows must explicitly state that the global arm itself contains temporal label structure.
+
+\section{IBM AMLSim Dataset}\label{sec:5.9}
+
+\subsection{Why AMLSim Is Included}\label{sec:5.9.1}
+IBM AMLSim is fundamentally different from the other four datasets because it simulates anti-money-laundering activity in a multi-institution transaction network~\cite{suzumura2021,weber2018}. Its most important feature for this thesis is not simply its size. It provides native banks. This means the federated organisations exist as part of the generated financial system rather than being created by dividing one flat dataset into artificial partitions. AMLSim therefore provides the cleanest available test of the consortium concept.
+
+\subsection{Generated Dataset}\label{sec:5.9.2}
+The retained AMLSim generation contains 198,015 transactions. The positive label corresponds to money laundering rather than conventional card-payment fraud. The laundering prevalence is approximately 0.35\%. Three native banks are represented.
+
+The distinction between laundering and fraud is maintained throughout the thesis. AMLSim is never numerically pooled with the four fraud-labelled datasets as though the target represented exactly the same phenomenon.
+
+\subsection{Why the First AMLSim Generation Was Discarded}\label{sec:5.9.3}
+The first generated AMLSim dataset produced a severe institutional imbalance. The three banks contained approximately 94.6\%, 5.1\%, and 0.2\% of the transactions. Under that allocation, bank identity became strongly associated with the laundering label. A model could therefore predict the target partly from the bank to which the account had been assigned.
+
+This would create a circular experiment:
+\keypoint{researcher-created bank allocation $\to$ label signal $\to$ apparently successful federation.}
+The problem was detected during reconnaissance before model training. Therefore, the first generated dataset was discarded completely.
+
+No model result in this thesis uses it.
+
+\subsection{Regenerated AMLSim Dataset}\label{sec:5.9.4}
+The generator was then changed so bank assignment was interleaved across accounts. The retained second generation produced an approximate transaction distribution of 50.1\%, 30.0\%, and 19.9\% across the three banks. The laundering prevalence remained different across banks, at approximately 0.24\%, 0.37\%, and 0.57\%, which is retained as natural heterogeneity rather than artificially equalised. This distinction is important.
+
+The objective is not to make all banks statistically identical. The objective is to prevent bank identity from becoming a direct researcher-created proxy for the answer.
+
+\subsection{Relational Structure}\label{sec:5.9.5}
+AMLSim includes both sender and receiver identities.
+
+Accordingly, three sequence definitions are possible:
+
+\begin{enumerate}
+  \item global transaction windows;
+  \item sender-linked transaction windows;
+  \item receiver-linked transaction windows.
+\end{enumerate}
+This is especially relevant to laundering because laundering patterns may be defined more strongly by relationships between accounts than by individual transaction features.
+
+\subsection{Native-Bank Federation}\label{sec:5.9.6}
+AMLSim's three banks form the native federation. No artificial dealing of transactions is required for this condition. A second synthetic shuffled condition is also retained to allow comparison between native institutional structure and an artificially mixed alternative.
+
+\subsection{Krum Testability Constraint}\label{sec:5.9.7}
+AMLSim contains only three native banks. The Krum design used in Chapter~\ref{ch:4} requires $n\ge 2f+3$ participants. One Byzantine participant, $f=1$, therefore requires at least $n=5$. For this reason, AMLSim's native three-bank federation cannot satisfy the required participant count for that Krum experiment.
+
+This condition is classified as untestable, not as a success or a failure. This distinction is important throughout the study: absence of an executable test is not interpreted as evidence that the security property holds.
+
+\section{Fraud Detection Handbook Dataset}\label{sec:5.10}
+
+\subsection{Why the Handbook Dataset Is Included}\label{sec:5.10.1}
+The Fraud Detection Handbook provides the richest temporal and entity structure among the five datasets~\cite{leborgne2022}. BankSim has genuine customers but only coarse, day-level time.
+
+The Handbook adds:
+
+\begin{itemize}
+  \item customer identities,
+  \item terminal identities,
+  \item timestamps accurate to the second,
+  \item a substantially larger transaction volume.
+\end{itemize}
+This makes it possible to separate three different ideas that the other datasets cannot distinguish:
+
+\begin{enumerate}
+  \item generic chronological proximity,
+  \item same-customer behavioural continuity,
+  \item same-terminal transactional continuity.
+\end{enumerate}
+
+\subsection{Dataset Characteristics}\label{sec:5.10.2}
+The experimental dataset contains 1,754,155 transactions covering 183 days. The positive class contains 14,681 fraudulent transactions, a prevalence of approximately 0.837\%. The dataset contains 4,990 customers and 10,000 terminals, and transaction timestamps are resolved to the second.
+
+\subsection{Global Window Condition}\label{sec:5.10.3}
+The first representation orders transactions chronologically without entity grouping. This is the closest Handbook analogue to the ULB global sequence condition.
+
+\subsection{Customer-Linked Condition}\label{sec:5.10.4}
+For every customer, transactions are ordered temporally and grouped into length-10 customer histories:
+
+\begin{equation}\label{eq:wc10}
+W_{c,j}=\left\{x_{c,t_{j-9}},\ldots,x_{c,t_j}\right\}.
+\end{equation}
+
+This representation tests whether customer behaviour provides useful temporal continuity.
+
+\subsection{Terminal-Linked Condition}\label{sec:5.10.5}
+The same procedure is applied to terminal identifiers. For terminal $q$,
+
+\begin{equation}\label{eq:wq}
+W_{q,j}=\left\{x_{q,t_{j-9}},\ldots,x_{q,t_j}\right\}.
+\end{equation}
+
+This provides a second kind of entity-defined temporal structure. The terminal experiment is particularly important because a fraud event may cluster around compromised infrastructure even when customer behaviour remains heterogeneous.
+
+\subsection{Why Two Linked Definitions Matter}\label{sec:5.10.6}
+On BankSim alone, an improvement from global to customer-linked windows could be interpreted as evidence that ``entity-linked windows are better.'' The Handbook makes that statement testable in a stronger form. If entity continuity itself is the important mechanism, then both customer and terminal linking should behave according to their amount of relevant signal. If they do not, then the appropriate conclusion is narrower: the usefulness of temporal linking depends on which entity creates the sequence.
+
+This is one of the reasons the Handbook is treated as a major validation dataset rather than simply as a larger version of BankSim.
+
+\subsection{Federation Conditions}\label{sec:5.10.7}
+The Handbook supports both:
+
+\begin{enumerate}
+  \item stratified synthetic federation;
+  \item customer-disjoint federation.
+\end{enumerate}
+In the customer-disjoint condition, all transactions belonging to one customer remain within the same synthetic institution.
+
+This supports the data-sovereignty assumption of federated learning more naturally than transaction-level random allocation.
+
+\section{Comparison of Dataset Structures}\label{sec:5.11}
+The five datasets can be viewed as a progression of available structure, which Table~\ref{tab:5.2} sets out property by property.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Structural comparison of the five datasets}\label{tab:5.2}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}L{2.9cm}L{1.7cm}L{1.8cm}YYL{2.2cm}@{}}
+\toprule \textbf{Property} & \textbf{ULB} & \textbf{BankSim} & \textbf{PaySim} & \textbf{AMLSim} & \textbf{Handbook}\\ \midrule
+Customer or entity ID & No & Yes & Accounts & Accounts & Yes\\ \addlinespace
+Native bank ID & No & No & No & Yes & No\\ \addlinespace
+Multiple link types & No & Limited & Sender, receiver & Sender, receiver & Customer, terminal\\ \addlinespace
+Fine temporal resolution & Moderate & No & Simulator step & Generated & Yes\\ \addlinespace
+Entity-linked windows & No & Customer & Receiver & Sender, receiver & Customer, terminal\\ \addlinespace
+Native federation & No & No & No & Yes & No\\ \addlinespace
+Main label & Fraud & Fraud & Fraud & Laundering & Fraud\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The comparison illustrates why the five datasets are complementary rather than redundant.
+
+\section{Unified Preprocessing Framework}\label{sec:5.12}
+The datasets differ substantially, but the preprocessing philosophy is shared. Every dataset passes through the following sequence:
+
+\begin{enumerate}
+  \item schema validation;
+  \item target validation;
+  \item missing-value inspection;
+  \item leakage inspection;
+  \item entity-frequency analysis;
+  \item temporal-order analysis;
+  \item training/validation/test separation;
+  \item feature transformation using training statistics only;
+  \item sequence construction;
+  \item federation construction;
+  \item acceptance checks;
+  \item provenance recording.
+\end{enumerate}
+
+\subsection{Schema Validation}\label{sec:5.12.1}
+The loader first verifies that all required columns exist and that their types are compatible with the registered experiment. Dataset-specific identifiers are retained for partitioning and sequence construction but are not automatically used as predictive features.
+
+For example, customer ID is useful for grouping transactions into histories, but the numerical customer identifier itself should not be interpreted as a meaningful continuous model feature.
+
+\subsection{Target Validation}\label{sec:5.12.2}
+The target label is checked for:
+
+\begin{itemize}
+  \item valid encoding;
+  \item number of positive observations;
+  \item prevalence;
+  \item unexpected missing labels;
+  \item correlation with administrative or simulator-generated variables.
+\end{itemize}
+The actual positive-class count is compared with the value expected by the experiment configuration.
+
+\subsection{Leakage Detection}\label{sec:5.12.3}
+Leakage occurs when information unavailable in a realistic prediction setting directly or indirectly reveals the target.
+
+The pipeline checks for several forms:
+
+\begin{itemize}
+  \item explicit target duplicates;
+  \item simulator-specific fraud flags;
+  \item post-event balance-error variables;
+  \item researcher-created institutional identifiers correlated with the target;
+  \item physical row-order artefacts.
+\end{itemize}
+This is particularly important in simulated datasets because a simulator may record internal state that a real financial institution would not know at prediction time.
+
+\subsection{Scaling}\label{sec:5.12.4}
+Continuous numerical variables that require normalisation are standardised using training-set statistics only. For variable $x$,
+
+\begin{equation}\label{eq:z}
+z=\frac{x-\mu_{\mathrm{train}}}{\sigma_{\mathrm{train}}}.
+\end{equation}
+
+Validation and test records are transformed using the same $\mu_{\mathrm{train}}$ and $\sigma_{\mathrm{train}}$.
+
+\section{Temporal Window Construction}\label{sec:5.13}
+Window construction is one of the most important variables in this thesis. The sequence length used in all experiments is $T=10$. However, ``10 transactions'' can have very different meanings.
+
+\subsection{Global Windows}\label{sec:5.13.1}
+A global sequence is
+
+\begin{equation}\label{eq:wglobal}
+W^{\mathrm{global}}_{t}=\{x_{t-T+1},\ldots,x_{t-1},x_t\}.
+\end{equation}
+
+The label belongs to $x_t$, the last transaction in the window. The model receives adjacent transactions according to dataset chronology but ignores entity identity. This representation is the only possible form for ULB.
+
+\subsection{Entity-Linked Windows}\label{sec:5.13.2}
+For entity $e$, let $t_1<t_2<\cdots<t_m$ be its transaction times. The entity-linked sequence is
+
+\begin{equation}\label{eq:we}
+W_{e,j}=\left\{x_{e,t_{j-T+1}},\ldots,x_{e,t_{j-1}},x_{e,t_j}\right\}.
+\end{equation}
+
+No window contains records from two different entities.
+
+Depending on the dataset, $e$ can represent:
+
+\begin{itemize}
+  \item a customer,
+  \item a receiving account,
+  \item a sending account,
+  \item a terminal.
+\end{itemize}
+
+\subsection{Why Window Construction Is Treated as an Experimental Variable}\label{sec:5.13.3}
+A window is usually treated as a preprocessing decision. This study treats it as an independent experimental factor. The research question is:
+\keypoint{Does the same model behave differently when its ten input transactions represent ten unrelated events versus ten events belonging to one meaningful entity?}
+This question cannot be answered by model architecture alone.
+
+Consequently, architecture and window construction are tested jointly. A model that sees only the transaction being scored, with no window at all, provides the baseline that shows what a window adds.
+
+\section{Entity Adjacency as a Dataset Diagnostic}\label{sec:5.14}
+Before training the main temporal models, each possible ordering is examined to determine whether positive labels cluster more strongly than expected by chance. Let $p=P(y_t=1)$ be the base positive rate, and let $p_{\mathrm{next}}=P(y_{t+1}=1\mid y_t=1)$ under a particular ordering. The adjacency lift is then
+
+\begin{equation}\label{eq:ladj}
+L_{\mathrm{adj}}=\frac{p_{\mathrm{next}}}{p}.
+\end{equation}
+
+A value close to one indicates little positive-label adjacency. A large value indicates that positive events cluster strongly under the selected ordering. However, the methodology does not assume that greater adjacency necessarily produces better model performance. Adjacency is therefore treated as a dataset diagnostic, not a performance guarantee.
+
+\section{Federation Construction}\label{sec:5.15}
+The experiments use three conceptually different federation types.
+
+\subsection{Stratified Synthetic Federation}\label{sec:5.15.1}
+When the dataset contains no real institutional identifiers, synthetic institutions are constructed. Records are allocated while approximately preserving the required class distribution. The objective is to isolate federated-learning mechanics without introducing unnecessary target skew. Rows are dealt to the banks at random, so the training windows of a bank hold unrelated transactions.
+
+\subsection{Entity-Disjoint Federation}\label{sec:5.15.2}
+Where entity identity is available, complete entities can be assigned to institutions. Let $E_i$ denote the set of entities owned by institution $i$. The condition requires
+
+\begin{equation}\label{eq:disj}
+E_i\cap E_j=\varnothing\qquad\forall\, i\neq j.
+\end{equation}
+
+Consequently, no customer's transaction history is split between two banks, and each customer's transactions keep their order inside the bank. This is closer to real banking, where one institution does not normally own arbitrary individual transactions from another institution's customer history.
+
+\subsection{Native-Bank Federation}\label{sec:5.15.3}
+AMLSim contains simulator-defined banks. In this condition, institution identity comes directly from the generated financial network. This eliminates one artificial step from the federation design.
+
+\section{Why Partition and Window Effects Must Be Separated}\label{sec:5.16}
+Partition and window effects are easy to confuse. Changing from a stratified transaction split to an entity-disjoint split may simultaneously alter:
+
+\begin{enumerate}
+  \item who owns which transactions;
+  \item which temporal histories are available locally.
+\end{enumerate}
+Therefore, an \emph{entity-disjoint effect} cannot automatically be interpreted as a pure federation-partition effect. Such conditions are described as an \emph{entity-disjoint split, which also changes the composition of local temporal windows}.
+
+This prevents two moving variables from being incorrectly described as one.
+
+\section{Architecture Grid Experimental Design}\label{sec:5.17}
+The temporal-window experiment evaluates seven detector architectures. The purpose is not to determine only whether ADTCN improves.
+
+Instead, it asks whether a change in window definition benefits:
+
+\begin{itemize}
+  \item only ADTCN,
+  \item only attention-based models,
+  \item only recurrent models,
+  \item or most architectures regardless of design.
+\end{itemize}
+For each valid dataset/window combination, architectures are trained under the same data split and evaluation protocol: a chronological split, windows of ten transactions, 32 filters, 10 epochs, and a batch size of 2,048.
+
+Each combination is run with three random seeds, and results are reported as the mean and standard deviation, so a conclusion is not derived from a single stochastic training result. DTCN, the dilated network without attention described in Section~\ref{sec:4.10.3}, is included as the closest point of comparison for the attention-based ADTCN.
+
+Fraud data are tables, and on tabular data tree-based models are often stronger than neural networks~\cite{grinsztajn2022,shwartzziv2022}. Two tree models are therefore added as reference points outside the seven architectures. A random forest~\cite{breiman2001} with 100 trees and gradient-boosted trees~\cite{friedman2001} classify single transactions, with the same rows, features, split, and three seeds as the no-window network. The random forest is also trained on the ten-transaction windows, with each window flattened into one row. Both tree models weight the fraud class by its frequency, as the networks do, and neither is tuned. Average precision (Equation~\ref{eq:ap}) is computed for the tree models, the CNN, and ADTCN, so that they can also be compared without a decision threshold. The two networks were trained once more for this purpose, with the same protocol and seeds.
+
+\section{Federated Experimental Conditions}\label{sec:5.18}
+The principal federated experiment contains four mechanism conditions.
+
+\begin{enumerate}
+  \item FedAvg baseline,
+  \item FedAvg with Krum where theoretically valid,
+  \item FedAvg with weight-channel differential privacy,
+  \item Krum + DP, the full pipeline, which combines Krum selection, weight-channel differential privacy at $\varepsilon=1$, and Shapley reward weights.
+\end{enumerate}
+Each condition is evaluated within the same dataset/partition environment and is repeated with five training seeds. Every arm and each bank's own model before aggregation are scored by MCC at the threshold of 0.5, by MCC at the threshold chosen on the validation set, and by average precision (Section~\ref{sec:4.17}). All of these runs use the same computer, library versions, and thread count. Each privacy arm draws its noise once per seed.
+
+The purpose is to determine separately:
+
+\begin{itemize}
+  \item baseline federation quality;
+  \item cost or benefit of robust update selection;
+  \item cost of weight-level privacy perturbation;
+  \item combined behaviour of the full pipeline, which includes the cost of its privacy noise.
+\end{itemize}
+
+\section{Dataset Testability Matrix}\label{sec:5.19}
+Not every dataset can validly test every claim. This is a property of the data rather than a missing experiment. Table~\ref{tab:5.3} records the principal boundaries.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Dataset-level testability of the experimental claims}\label{tab:5.3}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\linewidth}{@{}L{1.8cm}L{1.9cm}L{1.9cm}L{2.3cm}L{2.1cm}Y@{}}
+\toprule \textbf{Dataset} & \textbf{Entity partition} & \textbf{Linked window grid} & \textbf{Krum} & \textbf{Shapley fidelity} & \textbf{Important limitation}\\ \midrule
+ULB & No & No & Yes & Yes & No entity identifiers, so genuine entity-linked windows cannot be constructed.\\ \addlinespace
+BankSim & Customer & Customer & Yes & Yes & Temporal resolution is one day, which restricts fine-grained temporal analysis.\\ \addlinespace
+PaySim & No native banks & Receiver & Synthetic shards only & Limited: local shard models near chance level & No native bank identifiers; senders rarely repeat; chronological order itself carries label information.\\ \addlinespace
+AMLSim & Three native banks & Sender and receiver & Not testable: three banks are fewer than five & Limited: local shard models near chance level & The positive label represents laundering rather than conventional fraud.\\ \addlinespace
+Handbook & Customer & Customer and terminal & Yes & Condition-dependent & Customer-linked and terminal-linked sequences represent different temporal relationships and are evaluated separately.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A blank or untestable condition is never counted as evidence that the corresponding mechanism succeeded.
+
+\section{Model-Quality Floor for Downstream Experiments}\label{sec:5.20}
+Several downstream analyses---particularly contribution attribution and security mechanisms---require the underlying model to have learned something meaningful. If a model is effectively random, then an apparently stable attribution or security result may be meaningless.
+
+For the registered experiments that require such a condition, the interpretability floor is $\mathrm{MCC}_{\min}=0.05$. When a condition falls below this floor, the numerical result is still retained and reported. However, it is marked as below the pre-specified interpretability floor and is not used as strong positive evidence for a downstream mechanism that depends on meaningful predictive structure. This prevents a defence from ``passing'' simply because there was no useful model available for the attack to damage.
+
+\section{Krum Test Conditions Across Datasets}\label{sec:5.21}
+Krum requires a sufficient number of participating organisations relative to the assumed number of Byzantine participants. The requirement is $n\ge 2f+3$, as stated in Equation~\ref{eq:n2f3}. Where the dataset supports it, the Byzantine sweep therefore uses synthetic federations of five banks with one attacker and seven banks with two.
+
+Four attack families are evaluated:
+
+\begin{itemize}
+  \item sign-flip;
+  \item scaled update;
+  \item Gaussian update perturbation;
+  \item label-flip.
+\end{itemize}
+Native AMLSim contains only three banks and therefore cannot satisfy a five-participant Krum condition for $f=1$. The shuffled AMLSim condition can form five or more shards, but its local models are at chance level, so it cannot support a robustness claim either.
+
+The experiment is not forced artificially onto that native federation.
+
+\section{Privacy--Incentive Dataset Conditions}\label{sec:5.22}
+The privacy experiment defined in Chapter~\ref{ch:4} compares perturbation of:
+
+\begin{enumerate}
+  \item shared model weights;
+  \item published contribution values.
+\end{enumerate}
+This comparison is repeated across every dataset condition in which the underlying model and contribution calculation are meaningful.
+
+The objective of the multi-dataset design is not to calculate one universal privacy-improvement ratio.
+
+Instead, for each valid condition the experiment records:
+
+\begin{itemize}
+  \item whether contribution ranking changes;
+  \item how frequently ranking inversion occurs;
+  \item how reward magnitude changes;
+  \item how predictive utility changes;
+  \item whether the qualitative ordering between privacy channels remains stable.
+\end{itemize}
+This produces a much more robust picture than reporting one number derived from one dataset.
+
+\section{Shapley Scalability Conditions}\label{sec:5.23}
+Exact Shapley calculation becomes increasingly expensive as the number of participating institutions increases because the number of possible non-empty coalitions is $2^{K}-1$. The scalability experiment therefore varies consortium size where the underlying dataset can support the required number of meaningful shards. Every bank receives 8,000 training transactions, and graded noise on the input features gives the banks different data quality, so that their contributions differ.
+
+For each tested $K$, the study compares:
+
+\begin{itemize}
+  \item exact contribution attribution;
+  \item Monte-Carlo approximation;
+  \item runtime;
+  \item top-contributor agreement.
+\end{itemize}
+A dataset is not used for Shapley fidelity if its local shard models are at chance-level performance, because in that condition exact and approximate contribution rankings may both be dominated by noise.
+
+\section{Hyperledger Fabric Dataset Independence}\label{sec:5.24}
+Not every part of the thesis depends on the five datasets. Hyperledger Fabric throughput, commit latency, chaincode execution, certificate handling, CouchDB state operations, and Raft ordering behaviour are infrastructure properties.
+
+These experiments therefore do not need to be re-run once for every fraud dataset. The five datasets are used to study:
+
+\begin{itemize}
+  \item detector behaviour;
+  \item temporal representation;
+  \item aggregation;
+  \item privacy;
+  \item Byzantine robustness;
+  \item contribution attribution;
+  \item incentive behaviour.
+\end{itemize}
+Blockchain-performance experiments are evaluated independently using the deployed Fabric network.
+
+\section{Execution Environment Across Datasets}\label{sec:5.25}
+The ULB and BankSim experiments were executed in the local development environment. Most of the PaySim and AMLSim workloads were executed on Kaggle because of computational and scheduling constraints. Parts of the Fraud Detection Handbook evaluation were distributed between the available compute environments. The federated ablation, the privacy, attack, and Krum sweeps, the tree models, and the average-precision measurements were run for every dataset on a single local machine.
+
+This creates an important reporting rule:
+\keypoint{A comparison is considered hardware-controlled only when the compared conditions were executed within the same environment.}
+Therefore, within-dataset comparisons remain valid when both arms run under the same environment, but architecture scores from different datasets are not automatically interpreted as a pure dataset effect when the hardware/software environment also differs.
+
+\section{Numerical Reproducibility Controls}\label{sec:5.26}
+Fixing the random seed alone is insufficient for complete neural-network reproducibility.
+
+Training behaviour can also depend on:
+
+\begin{itemize}
+  \item numerical-library version;
+  \item CPU thread count;
+  \item low-level floating-point reduction order;
+  \item package versions;
+  \item machine environment.
+\end{itemize}
+Therefore, the experimental record stores, where applicable:
+
+\begin{enumerate}
+  \item random seed;
+  \item Python version;
+  \item PyTorch version;
+  \item NumPy/numerical-library version;
+  \item CPU thread count;
+  \item dataset identifier;
+  \item partition definition;
+  \item temporal-window definition;
+  \item code hash;
+  \item result-file identifier.
+\end{enumerate}
+This information is treated as part of the experiment itself rather than merely as software documentation.
+
+\section{Common Random Numbers for Search Comparisons}\label{sec:5.27}
+A stochastic optimiser may rank two candidate configurations differently simply because one candidate was evaluated on an easier random sample. To reduce this source of noise, the evaluation of the DB-BOA search uses common random numbers.
+
+If configurations $a$ and $b$ are being compared, both are evaluated using the same stochastic draw $r$, giving utilities $U(a;r)$ and $U(b;r)$. The comparison then becomes
+
+\begin{equation}\label{eq:crn}
+\Delta_r=U(a;r)-U(b;r).
+\end{equation}
+
+This is preferable to
+
+\begin{equation}\label{eq:nocrn}
+U(a;r_1)-U(b;r_2),
+\end{equation}
+
+where $r_1$ and $r_2$ may differ substantially in difficulty. The same principle is used wherever stochastic comparisons can otherwise be dominated by sampling luck.
+
+\section{Pre-Registration of Major Experiments}\label{sec:5.28}
+For the major multi-dataset experiments, the expected outcome and the interpretation of failure are written before the final run.
+
+A pre-registration records:
+
+\begin{enumerate}
+  \item the experimental question;
+  \item the expected direction;
+  \item the alternative outcome;
+  \item the measurement used to decide between them;
+  \item the condition under which the experiment would be considered untestable.
+\end{enumerate}
+The prediction is not edited after observing the result.
+
+This rule is especially important for a multi-dataset thesis because it prevents a new dataset from being interpreted differently simply because it produced an inconvenient outcome.
+
+\section{Dataset Loader Acceptance Checks}\label{sec:5.29}
+Each dataset has a dedicated loader. Before training begins, the loader verifies that the actual data match the registered experimental description.
+
+Typical checks include:
+
+\begin{itemize}
+  \item row count;
+  \item positive-label count;
+  \item feature count;
+  \item unique entity count;
+  \item missing values;
+  \item timestamp range;
+  \item partition sizes;
+  \item entity overlap between institutions;
+  \item preserved target prevalence;
+  \item absence of excluded leakage variables;
+  \item sequence counts after window construction.
+\end{itemize}
+If an acceptance check fails, the experiment is stopped instead of silently adapting the configuration to whatever file happened to be loaded.
+
+\section{Data and Result Provenance}\label{sec:5.30}
+Every experimental output is associated with a provenance record identifying the data and code that produced it. For generated AMLSim files, output-file hashes are stored so that the exact generated dataset can be distinguished from the discarded first derivation. For model experiments, provenance includes the dataset, split, ordering, architecture, seed, and relevant mechanism configuration. This prevents a result from becoming detached from the experimental condition that generated it.
+
+\section{Experimental Families Reported in Chapter~\ref{ch:6}}\label{sec:5.31}
+The complete dataset design supports the following experiment families reported in Chapter~\ref{ch:6}:
+
+\begin{enumerate}
+  \item multi-seed detector reproducibility analysis;
+  \item DB-BOA hyperparameter search and its comparison with a default setting and four other optimisers;
+  \item seven-architecture temporal-window comparison, with tree models as reference points;
+  \item federated aggregation ablation;
+  \item weight-channel differential privacy evaluation;
+  \item privacy-versus-incentive-channel comparison;
+  \item Krum Byzantine robustness sweep;
+  \item economic attacker and collusion experiments;
+  \item exact versus Monte-Carlo Shapley scalability;
+  \item Hyperledger Fabric latency and throughput benchmarking.
+\end{enumerate}
+The separation between this chapter and the Results chapter is deliberate. Chapter~\ref{ch:5} specifies what is tested and why; Chapter~\ref{ch:6} reports what happened.
+
+\section{Final Dataset Coverage Matrix}\label{sec:5.32}
+Table~\ref{tab:5.4} summarises how the five datasets contribute to the thesis.
+
+\begin{table}[htbp]
+\centering\tabfont
+\caption{Experimental coverage provided by the five-dataset design}\label{tab:5.4}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\linewidth}{@{}L{1.7cm}L{1.7cm}L{1.6cm}L{0.6cm}L{1.75cm}L{1.95cm}Y@{}}
+\toprule \textbf{Dataset} & \textbf{Temporal grid} & \textbf{Entity split} & \textbf{DP} & \textbf{Krum} & \textbf{Shapley} & \textbf{Primary contribution to design}\\ \midrule
+ULB & Global only & Synthetic & Yes & Yes & Yes & Anonymous control without entity links\\ \addlinespace
+BankSim & Global, customer & Yes & Yes & Yes & Yes & First genuine customer histories; partition and window control\\ \addlinespace
+PaySim & Global, receiver & Synthetic & Yes & Synthetic test & Limited & Large mobile-money condition; exposes temporal-order artefact\\ \addlinespace
+AMLSim & Global, sender, receiver & Native banks & Yes & Native banks untestable & Limited & Only native-bank federation; relational laundering structure\\ \addlinespace
+Handbook & Global, customer, terminal & Customer-disjoint & Yes & Yes & Condition-dependent & Highest-resolution temporal and entity stress test\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What the Five-Dataset Design Adds}\label{sec:5.33}
+Using five datasets instead of one changes what the experiments can show in several ways.
+
+\subsection{From Demonstration to Generalisation Testing}\label{sec:5.33.1}
+The ULB prototype demonstrates that the complete framework can be constructed and executed. The five-dataset design tests whether the observed behaviour persists after the underlying transaction process changes.
+
+\subsection{From Anonymous Rows to Real Entity Histories}\label{sec:5.33.2}
+ULB contains no customer identity. BankSim and the Handbook allow customer histories. PaySim and AMLSim introduce sender/receiver relationships. The experiments can therefore distinguish temporal chronology from entity-level behavioural continuity.
+
+\subsection{From Artificial Banks to Native Banks}\label{sec:5.33.3}
+Most public fraud datasets contain no institution identifier and require synthetic federation. AMLSim introduces three banks that are part of the generated transaction system itself. This creates a qualitatively different federation condition.
+
+\subsection{From One Positive-Class Ratio to Several}\label{sec:5.33.4}
+The five datasets contain substantially different positive-class prevalences. This prevents conclusions from being tied to ULB's exceptionally severe 0.17\% fraud rate.
+
+\subsection{From Unchecked File Order to Explicit Confound Analysis}\label{sec:5.33.5}
+BankSim and PaySim demonstrate that physical row order can contain artificial temporal information. Consequently, row-order analysis becomes part of the dataset methodology rather than an assumed property of the source file.
+
+\subsection{From Uniform Coverage to Explicit Testability}\label{sec:5.33.6}
+A dataset is not forced to test a mechanism that its structure cannot support. ULB cannot test customer-linked windows. AMLSim native banks cannot satisfy the Krum participant requirement. PaySim cannot provide meaningful sender-linked histories. These are not missing experiments. They are explicit boundaries of what the corresponding data can establish.
+
+\section{Summary}\label{sec:5.34}
+This chapter defines the experimental foundation of the FL-ADTCN thesis. ULB is a real but heavily anonymised fraud dataset. It carries the prototype and serves as the control, but it cannot answer many of the questions raised by a temporal, federated, incentivised fraud-detection framework. BankSim introduces identifiable customers and makes genuine customer-linked histories possible.
+
+PaySim introduces a substantially larger mobile-money environment, while simultaneously demonstrating why simulator chronology must be inspected before it is treated as genuine temporal behaviour. AMLSim introduces native financial institutions and relational laundering activity, allowing federation to be evaluated using banks that exist in the data rather than banks constructed by the researchers.
+
+The Fraud Detection Handbook introduces the richest temporal representation, with high-resolution timestamps and both customer and terminal identities. Together, the five datasets create a deliberately heterogeneous test environment. The study does not assume that an effect observed on one dataset is a general property of financial fraud detection. Instead, the same mechanisms are exposed to different class distributions, entity structures, temporal definitions, institutional partitions, and financial processes.
+
+The resulting experimental philosophy can be summarised as:
+
+\keypoint{A result is considered robust only to the extent that it survives the conditions capable of testing it.}
+
+This multi-dataset design is therefore more than an expansion of sample size. It turns a system demonstration into a controlled investigation of how temporal modelling, federation, privacy, Byzantine robustness, contribution attribution, and incentive mechanisms behave under different financial data structures.
+
+Chapter~\ref{ch:6} uses this experimental design to report the measured outcomes of the detector comparison, DB-BOA search, temporal-window experiments, federated ablations, differential-privacy analysis, Krum attack tests, incentive experiments, Shapley scalability analysis, and Hyperledger Fabric benchmarking.

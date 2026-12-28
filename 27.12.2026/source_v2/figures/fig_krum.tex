@@ -1,0 +1,17 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[greybox,text width=2.3cm] (u1) at (-6,1.1) {Update 1};
+\node[greybox,text width=2.3cm] (u2) at (-6,.1) {Update 2};
+\node at (-6,-.6) {$\vdots$};
+\node[greybox,text width=2.3cm] (un) at (-6,-1.5) {Update $n$};
+\coordinate (j) at (-4.2,-.2);
+\node[bluebox,text width=3.1cm] (d) at (-1.75,-.2) {\textbf{Pairwise squared\\distances} $d_{ij}$};
+\node[bluebox,text width=3.8cm] (s) at (3.6,-.2) {\textbf{Score} $s_i$\\sum of the nearest\\$n-f-2$ distances};
+\node[aquabox,text width=4.6cm] (m) at (3.6,-2.9) {\textbf{Select minimum score}\\$i^{*}=\arg\min_i s_i$};
+\node[greybox,text width=5.4cm] (e) at (-3,-2.9) {\textbf{Evaluate selected model}\\MCC and attacker selection};
+\draw[line width=.7pt,draw=cInk!80] (u1.east) -| (j); \draw[line width=.7pt,draw=cInk!80] (u2.east) -| (j); \draw[line width=.7pt,draw=cInk!80] (un.east) -| (j);
+\draw[flow] (j) -- (d.west); \draw[flow] (d)--(s); \draw[flow] (s)--(m); \draw[flow] (m)--(e);
+\end{tikzpicture}
+\caption{Distance-based Krum selection for federation sizes with $n\ge 2f+3$}\label{fig:4.5}
+\end{figure}
